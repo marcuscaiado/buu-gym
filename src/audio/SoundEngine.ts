@@ -137,6 +137,23 @@ export class SoundEngine {
     });
   }
 
+  public playCandyMagic(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(480, now);
+    osc.frequency.exponentialRampToValueAtTime(980, now + 0.14);
+    osc.frequency.exponentialRampToValueAtTime(720, now + 0.26);
+    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.29);
+  }
+
   public destroy(): void {
     if (this.ctx) {
       void this.ctx.close();

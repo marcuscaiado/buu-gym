@@ -1,162 +1,195 @@
-import React, { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SoundEngine } from '../audio/SoundEngine';
-import { MinimalHud } from '../components/MinimalHud';
-import { AssetManager } from '../engine/assets/AssetManager';
+import { CollectionView } from '../components/CollectionView';
+import { ExperimentView } from '../components/ExperimentView';
+import { getToyById, PLAYABLE_TOY_IDS, type ToyDescriptor } from '../data/toys';
+import { sharedAssets } from '../engine/assets/AssetManager';
 import { PixiAppManager } from '../engine/renderer/PixiAppManager';
-import { GymScene } from '../scenes/GymScene';
 import { PreviewScene } from '../scenes/PreviewScene';
-import type { GymDebugSnapshot, StationId } from '../types/gym';
+import type { ToyId } from '../types/gym';
 
-declare global {
-  interface Window {
-    __BUU_GYM_DEBUG__?: () => GymDebugSnapshot | null;
-  }
+function parseHashRoute(): ToyId | null {
+  if (typeof window === 'undefined') return null;
+  const match = window.location.hash.match(/^#\/toy\/([a-z]+)$/);
+  if (!match) return null;
+  const candidate = match[1] as ToyId;
+  return PLAYABLE_TOY_IDS.includes(candidate) ? candidate : null;
 }
 
 export const App: React.FC = () => {
-  const hostRef = useRef<HTMLDivElement | null>(null);
-  const gymRef = useRef<GymScene | null>(null);
-  const soundRef = useRef<SoundEngine | null>(null);
-  const [soundEnabled, setSoundEnabled] = useState(false);
-  const [ready, setReady] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
   const isPreviewMode =
-    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === '1';
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('preview') === '1';
+
+  const [activeToy, setActiveToy] = useState<ToyId | null>(() => parseHashRoute());
+  const [darkMode, setDarkMode] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false,
+  );
+
+  const soundRef = useRef<SoundEngine | null>(null);
+  if (!soundRef.current) {
+    soundRef.current = new SoundEngine();
+  }
+  const curtainRef = useRef<HTMLDivElement | null>(null);
+  const previewHostRef = useRef<HTMLDivElement | null>(null);
+  const fadeCurtainOutRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = () => setReducedMotion(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
+  useEffect(() => {
+    const onHash = () => setActiveToy(parseHashRoute());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  useEffect(() => {
+    // Warm up PixiJS texture cache in the background while viewing Collection
+    void sharedAssets.loadAll();
+    return () => {
+      soundRef.current?.destroy();
+    };
+  }, []);
+
+  // Keep ?preview=1 asset sheet inspection available
+  useEffect(() => {
+    if (!isPreviewMode || !previewHostRef.current) return;
     let cancelled = false;
-    const assets = new AssetManager();
-    const sound = new SoundEngine();
-    soundRef.current = sound;
-
+    const host = previewHostRef.current;
     let pixi: PixiAppManager | null = null;
-    let gymScene: GymScene | null = null;
-    let previewScene: PreviewScene | null = null;
-
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const applyReducedMotion = () => {
-      gymScene?.setReducedMotion(mediaQuery.matches);
-    };
-    mediaQuery.addEventListener('change', applyReducedMotion);
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (!gymScene) return;
-      if (e.key === '1') gymScene.triggerStation('pullup');
-      else if (e.key === '2') gymScene.triggerStation('cardio');
-      else if (e.key === '3' && !e.repeat) gymScene.holdStation('bench', true);
-      else if (e.key === '4') gymScene.triggerStation('boxing');
-    };
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (!gymScene) return;
-      if (e.key === '3') gymScene.holdStation('bench', false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
+    let preview: PreviewScene | null = null;
 
     (async () => {
-      try {
-        await assets.loadAll();
-        if (cancelled) return;
-
-        pixi = new PixiAppManager({
-          host,
-          onResize: (w, h) => {
-            gymScene?.layout(w, h);
-            previewScene?.layout(w, h);
-          },
-          onTick: (dt) => {
-            gymScene?.update(dt);
-            previewScene?.update(dt);
-          },
-        });
-        await pixi.init(isPreviewMode ? '#FFF8EF' : '#141418');
-        if (cancelled) {
-          pixi.destroy();
-          return;
-        }
-
-        if (isPreviewMode) {
-          previewScene = new PreviewScene(assets, sound);
-          pixi.app.stage.addChild(previewScene.root);
-          previewScene.layout(pixi.app.screen.width, pixi.app.screen.height);
-        } else {
-          gymScene = new GymScene(assets, sound, pixi.app.stage);
-          gymRef.current = gymScene;
-          gymScene.setReducedMotion(mediaQuery.matches);
-          pixi.app.stage.addChild(gymScene.root);
-          gymScene.layout(pixi.app.screen.width, pixi.app.screen.height);
-          window.__BUU_GYM_DEBUG__ = () => gymScene?.getDebugSnapshot(pixi?.fps ?? 0) ?? null;
-        }
-
-        setReady(true);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        if (!cancelled) {
-          setLoadError(msg);
-          gymScene?.recordError(msg);
-        }
+      await sharedAssets.loadAll();
+      if (cancelled) return;
+      pixi = new PixiAppManager({
+        host,
+        onResize: (w, h) => preview?.layout(w, h),
+        onTick: (dt) => preview?.update(dt),
+      });
+      await pixi.init('#F7F5F0');
+      if (cancelled) {
+        pixi.destroy();
+        return;
       }
+      preview = new PreviewScene(sharedAssets, soundRef.current!);
+      pixi.app.stage.addChild(preview.root);
+      preview.layout(pixi.app.screen.width, pixi.app.screen.height);
     })();
 
     return () => {
       cancelled = true;
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-      mediaQuery.removeEventListener('change', applyReducedMotion);
-      delete window.__BUU_GYM_DEBUG__;
-      gymScene?.destroy();
-      previewScene?.destroy();
+      preview?.destroy();
       pixi?.destroy();
-      assets.destroy();
-      sound.destroy();
-      gymRef.current = null;
-      soundRef.current = null;
     };
   }, [isPreviewMode]);
 
-  const handleToggleSound = () => {
+  const navigateWithCurtain = useCallback(
+    (targetHash: string, curtainColor: string, nextToy: ToyId | null) => {
+      const curtain = curtainRef.current;
+      if (!curtain || reducedMotion) {
+        window.location.hash = targetHash;
+        setActiveToy(nextToy);
+        return;
+      }
+
+      gsap.killTweensOf(curtain);
+      curtain.style.backgroundColor = curtainColor;
+      curtain.style.pointerEvents = 'auto';
+
+      const tl = gsap.timeline();
+      tl.fromTo(curtain, { opacity: 0 }, { opacity: 1, duration: 0.14, ease: 'power2.out' });
+      tl.call(() => {
+        if (nextToy) {
+          fadeCurtainOutRef.current = () => {
+            gsap.to(curtain, {
+              opacity: 0,
+              duration: 0.2,
+              ease: 'power2.out',
+              onComplete: () => {
+                curtain.style.pointerEvents = 'none';
+              },
+            });
+          };
+        }
+        window.location.hash = targetHash;
+        setActiveToy(nextToy);
+        if (!nextToy) {
+          gsap.to(curtain, {
+            opacity: 0,
+            duration: 0.2,
+            delay: 0.03,
+            ease: 'power2.out',
+            onComplete: () => {
+              curtain.style.pointerEvents = 'none';
+            },
+          });
+        }
+      });
+    },
+    [reducedMotion],
+  );
+
+  const handleSelectToy = useCallback(
+    (toy: ToyDescriptor) => {
+      const chosenId: ToyId =
+        toy.id === 'random'
+          ? PLAYABLE_TOY_IDS[Math.floor(Math.random() * PLAYABLE_TOY_IDS.length)]
+          : toy.id;
+      const resolved = getToyById(chosenId);
+      navigateWithCurtain(`#/toy/${chosenId}`, resolved?.stageColor ?? toy.stageColor, chosenId);
+    },
+    [navigateWithCurtain],
+  );
+
+  const handleBack = useCallback(() => {
+    navigateWithCurtain('#/', darkMode ? '#13161A' : '#F7F5F0', null);
+  }, [darkMode, navigateWithCurtain]);
+
+  const handleToggleSound = useCallback(() => {
     const next = soundRef.current?.toggle() ?? false;
     setSoundEnabled(next);
-  };
+  }, []);
 
-  const handleReset = () => {
-    gymRef.current?.reset();
-  };
+  const handleExperimentReady = useCallback(() => {
+    fadeCurtainOutRef.current?.();
+    fadeCurtainOutRef.current = null;
+  }, []);
 
-  const handleStationTap = (id: StationId) => {
-    gymRef.current?.triggerStation(id);
-  };
-
-  const handleBenchHold = (down: boolean) => {
-    gymRef.current?.holdStation('bench', down);
-  };
+  if (isPreviewMode) {
+    return <div ref={previewHostRef} className="pixi-canvas-host" />;
+  }
 
   return (
-    <main className="buu-gym-shell">
-      <div ref={hostRef} className="pixi-canvas-host" />
-      {!isPreviewMode && (
-        <MinimalHud
+    <>
+      {activeToy ? (
+        <ExperimentView
+          toyId={activeToy}
+          sound={soundRef.current}
           soundEnabled={soundEnabled}
+          reducedMotion={reducedMotion}
           onToggleSound={handleToggleSound}
-          onReset={handleReset}
-          onStationTap={handleStationTap}
-          onBenchHold={handleBenchHold}
+          onBack={handleBack}
+          onReady={handleExperimentReady}
+        />
+      ) : (
+        <CollectionView
+          darkMode={darkMode}
+          reducedMotion={reducedMotion}
+          onToggleTheme={() => setDarkMode((d) => !d)}
+          onSelectToy={handleSelectToy}
         />
       )}
-      {!ready && !loadError && (
-        <div className="loading-veil" aria-live="polite">
-          Warming up Buu...
-        </div>
-      )}
-      {loadError && (
-        <div className="error-veil" role="alert">
-          Could not load BUU GYM: {loadError}
-        </div>
-      )}
-    </main>
+      <div ref={curtainRef} className="transition-curtain" aria-hidden="true" />
+    </>
   );
 };

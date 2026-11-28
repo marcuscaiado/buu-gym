@@ -1,55 +1,36 @@
-# BUU GYM — The World's Least Serious Gym
+# BUU GYM — Interactive Toys
 
-An interactive Japanese experimental web toy inspired by [daniwell's AIDN](https://aidn.jp/contents/), built with **PixiJS v8**, **GSAP**, **React**, **TypeScript**, and **Vite**. Four miniature Fat Majin Buu characters exercise inside a living, full-screen animated diorama—each with articulated limbs, secondary spring physics, reactive expressions, and playful physics.
+A playful two-layer digital collection of interactive Majin Buu gym figurines, inspired by [daniwell's AIDN](https://aidn.jp/contents/).
+
+- **Layer A — The Collection (`#/`)**: A calm, warm editorial grid of continuously animated figurine previews (`Pull-up`, `Boxing`, `Bench Press`, `Cardio`, `Candy`, and `?` Surprise).
+- **Layer B — Individual Experiments (`#/toy/<id>`)**: Full-screen **PixiJS v8 + GSAP** interactive playgrounds, each bathed in its own flat pastel stage with only a minimal `←` back arrow and a circular sound toggle.
 
 ---
 
 ## Quick Start
 
 ```bash
-# Install dependencies
 npm install
-
-# Start development server (http://localhost:5173/)
-npm run dev
-
-# Inspect the 4-character asset & rig preview sheet
-# Open http://localhost:5173/?preview=1
-
-# Run unit tests (physics springs, 2-bone IK, animation state machine)
-npm test
-
-# Typecheck and production build
+npm run dev      # http://localhost:5173/
+npm test         # Vitest unit tests (springs, 2-bone IK, state machine)
 npm run typecheck
 npm run build
 ```
 
-> **Windows PowerShell note:** If `npm.ps1` is blocked by execution policy, invoke `npm.cmd` and `npx.cmd`.
+> **Windows PowerShell:** Use `npm.cmd` / `npx.cmd` if `npm.ps1` execution policy is restricted.
 
 ---
 
-## Interactive Stations
+## The Toys
 
-| # | Station | Mouse / Touch | Keyboard | Mechanics |
-|---|---------|---------------|----------|-----------|
-| **01** | **Pull-up Buu** | Click / Tap | `1` or pill button | 2-bone IK arms lock hands to the bar; belly jiggles; antenna reacts to momentum; repeated reps build fatigue until a comedic refusal & recovery. |
-| **02** | **Cardio Buu** | Move cursor horizontally / Swipe (tap to boost) | `2` or pill button | Pointer velocity drives treadmill speed, scrolling belt stripes, leg stride, billowing cape, sweat drops, speed lines, and sustained-sprint exhaustion. |
-| **03** | **Bench Press Buu** | Press & Hold (release to lower) | Hold `3` or hold Bench pill | Unified barbell + weight plates rise under spring resistance; 2-bone IK elbows extend; arm vibration & effort grow; feet wiggle on strain. |
-| **04** | **Boxing Buu** | Click / Tap punching ball or Buu | `4` or pill button | Wind-up anticipation, impact strike with stars & speed lines, and damped spring physics oscillating the purple punching ball and silver rod. |
+| Toy | Route | Interaction |
+|---|---|---|
+| **Pull-up Buu** | `#/toy/pullup` | Grab & drag Buu upward or click/`Space` to pull up; belly compresses, boots swing, antenna whips, and repeated effort triggers comedic refusal. |
+| **Boxing Buu** | `#/toy/boxing` | Click/`Space` to wind up and punch the purple reflex ball; visible elastic ball squash deformation, white impact slashes, rhythm rings, and damped spring recoil. |
+| **Bench Press Buu** | `#/toy/bench` | Press & hold (or hold `Space`) to fight the heavy barbell upward; dynamic barbell flex, vibrating IK arms, kicking boots, and exhausted recovery every 5 reps. |
+| **Cardio Buu** | `#/toy/cardio` | Move cursor horizontally (or swipe/tap/`Space`) to drive treadmill speed, cape flutter, `"O"` huffing expression, speed lines, and overdrive stumble. |
+| **Candy Buu** | `#/toy/candy` | Click/`Space` to wave the lollipop, curl his antenna, and pop bouncing wrapped Majin candies. |
 
-### Global Living Gym & Easter Eggs
-- **Pointer Awareness & Parallax**: Characters subtly glance toward your cursor and the diorama shifts gently with depth.
-- **Idle Life**: Inactive characters gently breathe, bounce, or drift into brief `Zzz` naps.
-- **Candy Celebration**: Every 15 combined reps drops a wrapped Majin candy bonbon and triggers a synchronized celebration across all four Buus.
-- **Optional Audio**: Muted by default; toggle the upper-right speaker button to enable synthesized Web Audio API cartoon SFX.
+Audio is optional and muted by default; toggle the upper-right icon inside any experiment to enable synthesized Web Audio API sound effects.
 
----
-
-## Documentation
-
-See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for:
-- Character rig hierarchies and joint constraints
-- Replacing or regenerating sprite assets
-- Modifying GSAP timelines and secondary physics
-- Adding new exercise stations
-- Known limitations
+See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for architecture, asset notes, and customization details.

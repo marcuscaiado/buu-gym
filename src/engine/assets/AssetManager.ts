@@ -35,6 +35,7 @@ export const ASSET_MANIFEST = {
   pullup_post: '/assets/equipment/pullup_post.svg',
   base_rect: '/assets/equipment/base_rect.svg',
   base_circle: '/assets/equipment/base_circle.svg',
+  base_purple: '/assets/equipment/base_purple.svg',
   punch_ball: '/assets/equipment/punch_ball.svg',
 
   // Effects
@@ -42,6 +43,7 @@ export const ASSET_MANIFEST = {
   fx_impact_star: '/assets/effects/impact_star.svg',
   fx_sparkle: '/assets/effects/sparkle.svg',
   fx_candy: '/assets/effects/candy.svg',
+  fx_lollipop: '/assets/effects/lollipop.svg',
   fx_anger: '/assets/effects/anger.svg',
   fx_zzz: '/assets/effects/zzz.svg',
 } as const;
@@ -50,13 +52,15 @@ export type AssetKey = keyof typeof ASSET_MANIFEST;
 
 export class AssetManager {
   private readonly textures = new Map<AssetKey, Texture>();
+  private loadPromise: Promise<void> | null = null;
   private loaded = false;
 
   public async loadAll(): Promise<void> {
     if (this.loaded) return;
+    if (this.loadPromise) return this.loadPromise;
 
     const entries = Object.entries(ASSET_MANIFEST) as [AssetKey, string][];
-    await Promise.all(
+    this.loadPromise = Promise.all(
       entries.map(async ([key, url]) => {
         const isSvg = url.endsWith('.svg');
         const tex = await Assets.load<Texture>({
@@ -65,9 +69,11 @@ export class AssetManager {
         });
         this.textures.set(key, tex);
       }),
-    );
+    ).then(() => {
+      this.loaded = true;
+    });
 
-    this.loaded = true;
+    return this.loadPromise;
   }
 
   public get(key: AssetKey): Texture {
@@ -84,6 +90,9 @@ export class AssetManager {
 
   public destroy(): void {
     this.textures.clear();
+    this.loadPromise = null;
     this.loaded = false;
   }
 }
+
+export const sharedAssets = new AssetManager();

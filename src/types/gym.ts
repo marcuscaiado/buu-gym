@@ -1,4 +1,5 @@
-export type StationId = 'pullup' | 'cardio' | 'bench' | 'boxing';
+export type ToyId = 'pullup' | 'boxing' | 'bench' | 'cardio' | 'candy';
+export type StationId = ToyId;
 
 export type AnimationState =
   | 'idle'
@@ -22,22 +23,13 @@ export interface Vec2 {
   y: number;
 }
 
-export interface StationStatusSnapshot {
-  id: StationId;
+export interface ExperimentDebugSnapshot {
+  toyId: ToyId;
+  fps: number;
   state: AnimationState;
   expression: ExpressionId;
   reps: number;
   intensity: number;
-  exhaustion: number;
-  bounds: { x: number; y: number; width: number; height: number };
-}
-
-export interface GymDebugSnapshot {
-  fps: number;
-  totalReps: number;
   soundEnabled: boolean;
-  reducedMotion: boolean;
   texturesLoaded: number;
-  stations: Record<StationId, StationStatusSnapshot>;
-  errors: string[];
 }

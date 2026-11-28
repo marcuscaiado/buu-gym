@@ -1,12 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" width="200" height="120">
-  <!-- Strain brows -->
-  <path d="M 56 26 C 68 24, 78 29, 86 35" fill="none" stroke="#292530" stroke-width="4.5" stroke-linecap="round"/>
-  <path d="M 144 26 C 132 24, 122 29, 114 35" fill="none" stroke="#292530" stroke-width="4.5" stroke-linecap="round"/>
-  <!-- Tightly squeezed eyes + cheek wrinkle ticks -->
-  <path d="M 54 44 C 64 38, 76 41, 84 48" fill="none" stroke="#292530" stroke-width="5.2" stroke-linecap="round"/>
-  <path d="M 146 44 C 136 38, 124 41, 116 48" fill="none" stroke="#292530" stroke-width="5.2" stroke-linecap="round"/>
-  <path d="M 44 54 L 54 52 M 46 60 L 56 58 M 156 54 L 146 52 M 154 60 L 144 58" fill="none" stroke="#D96891" stroke-width="3.2" stroke-linecap="round"/>
-  <!-- Iconic Cardio Buu vertical oval "O" huffing mouth -->
-  <ellipse cx="100" cy="82" rx="8.5" ry="15" fill="#9E2A4B" stroke="#292530" stroke-width="4.8"/>
+  <path d="M 56 26 C 68 24, 78 29, 86 35" fill="none" stroke="#281C2A" stroke-width="5" stroke-linecap="round"/>
+  <path d="M 144 26 C 132 24, 122 29, 114 35" fill="none" stroke="#281C2A" stroke-width="5" stroke-linecap="round"/>
+  <path d="M 54 44 C 64 38, 76 41, 84 48" fill="none" stroke="#281C2A" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M 146 44 C 136 38, 124 41, 116 48" fill="none" stroke="#281C2A" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M 44 54 L 54 52 M 46 60 L 56 58 M 156 54 L 146 52 M 154 60 L 144 58" fill="none" stroke="#CC547C" stroke-width="3.5" stroke-linecap="round"/>
+  <ellipse cx="100" cy="82" rx="8.5" ry="15" fill="#8C2645" stroke="#281C2A" stroke-width="5.2"/>
   <ellipse cx="100" cy="88" rx="5" ry="5" fill="#F26C8A"/>
 </svg>

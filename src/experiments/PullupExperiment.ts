@@ -2,24 +2,21 @@ import gsap from 'gsap';
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { CartoonLimb } from '../engine/animation/CartoonLimb';
 import { solveTwoBoneIK } from '../engine/animation/JointConstraint';
-import { BaseCharacter, type CharacterContext } from './BaseCharacter';
+import { BaseExperiment, type ExperimentContext } from './BaseExperiment';
 
-export class PullupBuu extends BaseCharacter {
+export class PullupExperiment extends BaseExperiment {
   private readonly buuBody = new Container();
   private readonly headContainer = new Container();
   private readonly antennaSprite: Sprite;
-  private readonly headSprite: Sprite;
   private readonly faceSprite: Sprite;
   private readonly torsoSprite: Sprite;
-  private readonly trousersSprite: Sprite;
   private readonly leftLeg: Sprite;
   private readonly rightLeg: Sprite;
 
-  private readonly leftArmLimb = new CartoonLimb({ outerWidth: 25, innerWidth: 16 });
-  private readonly rightArmLimb = new CartoonLimb({ outerWidth: 25, innerWidth: 16 });
+  private readonly leftArmLimb = new CartoonLimb({ outerWidth: 25, innerWidth: 16.5 });
+  private readonly rightArmLimb = new CartoonLimb({ outerWidth: 25, innerWidth: 16.5 });
   private readonly leftGlove: Sprite;
   private readonly rightGlove: Sprite;
-  private readonly barGraphic = new Graphics();
 
   private readonly anim = {
     bodyY: 4,
@@ -30,17 +27,21 @@ export class PullupBuu extends BaseCharacter {
   };
 
   private readonly restY = 4;
-  private readonly peakY = -48;
+  private readonly peakY = -50;
   private readonly barY = -104;
   private readonly handLeftX = -62;
   private readonly handRightX = 62;
+
+  private isDragging = false;
+  private dragStartLocalY = 0;
+  private dragStartBodyY = 4;
+  private draggedPeak = false;
   private fatigueTimer = 0;
 
-  constructor(ctx: CharacterContext) {
+  constructor(ctx: ExperimentContext) {
     super('pullup', ctx);
     const { assets } = ctx;
 
-    // 1. Base & purple upright posts
     const base = new Sprite(assets.get('base_rect'));
     base.anchor.set(0.5);
     base.scale.set(0.64);
@@ -59,20 +60,16 @@ export class PullupBuu extends BaseCharacter {
     postRight.position.set(108, 94);
     this.stageGroup.addChild(postRight);
 
-    // 2. Metallic silver horizontal pull-up bar
-    this.barGraphic
+    const barGraphic = new Graphics();
+    barGraphic
       .roundRect(-114, this.barY - 7, 228, 14, 7)
       .fill({ color: 0xd8dce6 })
-      .stroke({ color: 0x292530, width: 4 });
-    this.barGraphic
-      .roundRect(-104, this.barY - 4, 208, 4, 2)
-      .fill({ color: 0xffffff, alpha: 0.75 });
-    this.stageGroup.addChild(this.barGraphic);
+      .stroke({ color: 0x281c2a, width: 4.5 });
+    barGraphic.roundRect(-104, this.barY - 4, 208, 4, 2).fill({ color: 0xffffff, alpha: 0.78 });
+    this.stageGroup.addChild(barGraphic);
 
-    // 3. Seamless continuous IK arms behind shoulders
     this.stageGroup.addChild(this.leftArmLimb, this.rightArmLimb);
 
-    // 4. Buu Hanging Body Container
     this.buuBody.position.set(0, this.restY);
     this.stageGroup.addChild(this.buuBody);
 
@@ -90,16 +87,16 @@ export class PullupBuu extends BaseCharacter {
     this.rightLeg.rotation = 0.22;
     this.buuBody.addChild(this.rightLeg);
 
-    this.trousersSprite = new Sprite(assets.get('trousers'));
-    this.trousersSprite.anchor.set(0.5, 0.3);
-    this.trousersSprite.scale.set(0.37);
-    this.trousersSprite.position.set(0, 22);
-    this.buuBody.addChild(this.trousersSprite);
+    const trousers = new Sprite(assets.get('trousers'));
+    trousers.anchor.set(0.5, 0.3);
+    trousers.scale.set(0.37);
+    trousers.position.set(0, 17);
+    this.buuBody.addChild(trousers);
 
     this.torsoSprite = new Sprite(assets.get('torso_bare'));
     this.torsoSprite.anchor.set(0.5, 0.55);
-    this.torsoSprite.scale.set(0.37);
-    this.torsoSprite.position.set(0, -4);
+    this.torsoSprite.scale.set(0.36);
+    this.torsoSprite.position.set(0, -6);
     this.buuBody.addChild(this.torsoSprite);
 
     this.headContainer.position.set(0, -46);
@@ -111,20 +108,18 @@ export class PullupBuu extends BaseCharacter {
     this.antennaSprite.position.set(-2, -32);
     this.headContainer.addChild(this.antennaSprite);
 
-    this.headSprite = new Sprite(assets.get('head_base'));
-    this.headSprite.anchor.set(0.5);
-    this.headSprite.scale.set(0.4);
-    this.headContainer.addChild(this.headSprite);
+    const head = new Sprite(assets.get('head_base'));
+    head.anchor.set(0.5);
+    head.scale.set(0.4);
+    this.headContainer.addChild(head);
 
     this.faceSprite = new Sprite(assets.get('face_idle'));
     this.faceSprite.anchor.set(0.5);
     this.faceSprite.scale.set(0.38);
     this.faceSprite.position.set(0, 4);
     this.headContainer.addChild(this.faceSprite);
-
     this.expressions = this.createExpressionController(this.faceSprite);
 
-    // 5. Gripping yellow gloves locked over the horizontal bar
     this.leftGlove = new Sprite(assets.get('glove_grip'));
     this.leftGlove.anchor.set(0.5, 0.55);
     this.leftGlove.scale.set(-0.23, 0.23);
@@ -139,9 +134,58 @@ export class PullupBuu extends BaseCharacter {
     this.updateArmIK();
   }
 
-  public triggerPrimaryAction(): void {
+  protected onPointerDown(_localX: number, localY: number): void {
     if (this.fsm.state === 'exhausted') return;
+    this.killTimelines();
+    this.isDragging = true;
+    this.dragStartLocalY = localY;
+    this.dragStartBodyY = this.anim.bodyY;
+    this.draggedPeak = false;
+  }
 
+  protected override onPointerMove(_localX: number, localY: number): void {
+    if (!this.isDragging) return;
+    const dy = localY - this.dragStartLocalY;
+    // Dragging upward physically pulls Buu toward the bar!
+    const nextY = Math.max(this.peakY - 4, Math.min(this.restY + 10, this.dragStartBodyY + dy));
+    this.anim.bodyY = nextY;
+    const progress = (this.restY - nextY) / (this.restY - this.peakY);
+    this.anim.bellyCompression = 1 - Math.max(0, progress) * 0.14;
+    this.anim.legSwing = Math.max(0, progress) * 0.32;
+
+    if (progress > 0.25) {
+      this.fsm.setState('effort', true);
+      this.expressions.set(this.exhaustion > 0.5 ? 'shout' : 'effort');
+    }
+    if (progress > 0.85 && !this.draggedPeak) {
+      this.draggedPeak = true;
+      this.reps += 1;
+      this.exhaustion = Math.min(1.15, this.exhaustion + 0.18);
+      this.fatigueTimer = 3.2;
+      this.ctx.sound.playPullup(this.exhaustion);
+      this.emitRhythmRing(0, -45, 290, 0.68, 4.5);
+      this.bellyCtrl.impulse(2.6);
+      this.antennaCtrl.impulse(6);
+    }
+  }
+
+  protected override onPointerUp(): void {
+    if (!this.isDragging) return;
+    this.isDragging = false;
+    // If user simply clicked/tapped rather than dragging high, perform full authored pull-up!
+    if (!this.draggedPeak && Math.abs(this.anim.bodyY - this.dragStartBodyY) < 10) {
+      this.triggerPullupRep();
+    } else {
+      this.releaseToRest();
+    }
+  }
+
+  public triggerKeyAction(down: boolean): void {
+    if (down) this.triggerPullupRep();
+  }
+
+  private triggerPullupRep(): void {
+    if (this.fsm.state === 'exhausted') return;
     this.killTimelines();
     this.exhaustion = Math.min(1.2, this.exhaustion + 0.19);
     this.fatigueTimer = 3.2;
@@ -152,11 +196,9 @@ export class PullupBuu extends BaseCharacter {
     }
 
     const effort = this.exhaustion;
-    const isAngry = effort > 0.58;
     this.ctx.sound.playPullup(effort);
-
     this.fsm.setState('anticipation', true);
-    this.expressions.set(isAngry ? 'shout' : 'effort');
+    this.expressions.set(effort > 0.55 ? 'shout' : 'effort');
     this.bellyCtrl.impulse(-2.2);
     this.antennaCtrl.impulse(-4.5);
 
@@ -167,39 +209,24 @@ export class PullupBuu extends BaseCharacter {
       duration: 0.08,
       ease: 'power2.out',
     });
-
-    tl.call(() => {
-      this.fsm.setState('action', true);
-      if (isAngry) {
-        const g = this.root.getGlobalPosition();
-        this.ctx.particles.emitSweat(g.x, g.y - 55, 2);
-      }
-    });
+    tl.call(() => this.fsm.setState('action', true));
     tl.to(this.anim, {
       bodyY: this.peakY,
-      bellyCompression: 0.87,
-      legSwing: 0.34,
-      duration: 0.24 + effort * 0.09,
+      bellyCompression: 0.86,
+      legSwing: 0.36,
+      duration: 0.24 + effort * 0.08,
       ease: 'power2.out',
     });
-
     tl.call(() => {
-      this.incrementRep();
-      this.ctx.onKineticPulse?.('pullup', 0.7 + effort * 0.5, 'normal');
-      this.bellyCtrl.impulse(2.6);
-      this.antennaCtrl.impulse(5.5);
+      this.reps += 1;
+      this.emitRhythmRing(0, -45, 300, 0.68, 4.5);
+      this.bellyCtrl.impulse(2.8);
+      this.antennaCtrl.impulse(6.0);
     });
+    tl.to(this.anim, { bodyY: this.peakY + 2, duration: 0.12, ease: 'sine.inOut' });
+    tl.call(() => this.fsm.setState('recovery', true));
     tl.to(this.anim, {
-      bodyY: this.peakY + 2,
-      duration: 0.12,
-      ease: 'sine.inOut',
-    });
-
-    tl.call(() => {
-      this.fsm.setState('recovery', true);
-    });
-    tl.to(this.anim, {
-      bodyY: this.restY + 5,
+      bodyY: this.restY + 6,
       bellyCompression: 1.06,
       legSwing: -0.22,
       duration: 0.22,
@@ -218,32 +245,37 @@ export class PullupBuu extends BaseCharacter {
     });
   }
 
+  private releaseToRest(): void {
+    const tl = this.trackTimeline(gsap.timeline());
+    this.fsm.setState('recovery', true);
+    tl.to(this.anim, {
+      bodyY: this.restY,
+      bellyCompression: 1,
+      legSwing: 0,
+      duration: 0.28,
+      ease: 'back.out(1.8)',
+    });
+    tl.call(() => {
+      if (this.exhaustion >= 1.0) {
+        this.playExhaustedRefusal();
+      } else {
+        this.fsm.setState('idle', true);
+        this.expressions.set(this.exhaustion > 0.45 ? 'desperate' : 'idle');
+      }
+    });
+  }
+
   private playExhaustedRefusal(): void {
     this.fsm.setState('exhausted', true);
     this.expressions.set('exhausted');
-    this.ctx.onKineticPulse?.('pullup', 1.2, 'exhausted');
-    const g = this.root.getGlobalPosition();
-    this.ctx.particles.emitAnger(g.x + 36 * this.root.scale.x, g.y - 84 * this.root.scale.y);
-    this.ctx.particles.emitSweat(g.x, g.y - 55, 4);
+    this.emitRhythmRing(0, 0, 340, 0.8, 5);
 
     const tl = this.trackTimeline(gsap.timeline());
-    tl.to(this.anim, {
-      bodyY: this.restY + 6,
-      bellyCompression: 1.08,
-      duration: 0.2,
-      ease: 'power2.out',
-    });
-    tl.to(this.anim, {
-      torsoTilt: -0.1,
-      duration: 0.1,
-      yoyo: true,
-      repeat: 5,
-      ease: 'sine.inOut',
-    });
+    tl.to(this.anim, { bodyY: this.restY + 6, bellyCompression: 1.08, duration: 0.2 });
+    tl.to(this.anim, { torsoTilt: -0.1, duration: 0.1, yoyo: true, repeat: 5, ease: 'sine.inOut' });
     tl.call(() => {
       this.expressions.set('shout');
       this.bellyCtrl.impulse(3.2);
-      this.ctx.particles.emitSparkles(g.x, g.y - 60, 4);
     });
     tl.to(this.anim, {
       bodyY: this.restY,
@@ -268,12 +300,10 @@ export class PullupBuu extends BaseCharacter {
         this.expressions.set('idle');
       }
     }
-
     this.intensity = Math.min(1, this.exhaustion);
 
-    const idleSwayX = this.fsm.state === 'idle' ? Math.sin(this.time * 1.9) * 3.5 : 0;
-    const idleBobY = this.fsm.state === 'idle' ? Math.sin(this.time * 2.4) * 2.2 : 0;
-    const glanceX = Math.max(-5, Math.min(5, this.pointerLocalX * 0.025));
+    const idleSwayX = this.fsm.state === 'idle' && !this.isDragging ? Math.sin(this.time * 1.9) * 3.5 : 0;
+    const idleBobY = this.fsm.state === 'idle' && !this.isDragging ? Math.sin(this.time * 2.4) * 2.2 : 0;
 
     this.buuBody.position.set(this.anim.bodyX + idleSwayX, this.anim.bodyY + idleBobY);
     this.buuBody.rotation = this.anim.torsoTilt + idleSwayX * 0.008;
@@ -284,12 +314,10 @@ export class PullupBuu extends BaseCharacter {
     const jiggle = this.bellyCtrl.update(dt, this.anim.bellyCompression);
     this.torsoSprite.scale.set(0.37 * jiggle.scaleX, 0.37 * jiggle.scaleY);
 
-    this.headContainer.x = glanceX * 0.6;
-    const headWorldY = this.buuBody.y + this.headContainer.y;
     this.antennaSprite.rotation = this.antennaCtrl.update(
       dt,
-      this.buuBody.x + this.headContainer.x,
-      headWorldY,
+      this.buuBody.x,
+      this.buuBody.y + this.headContainer.y,
       this.time,
       this.intensity,
     );
@@ -309,17 +337,5 @@ export class PullupBuu extends BaseCharacter {
 
     this.leftArmLimb.updatePose(leftShoulder, ikL.elbow, ikL.hand);
     this.rightArmLimb.updatePose(rightShoulder, ikR.elbow, ikR.hand);
-  }
-
-  protected onReset(): void {
-    this.anim.bodyY = this.restY;
-    this.anim.bodyX = 0;
-    this.anim.torsoTilt = 0;
-    this.anim.legSwing = 0;
-    this.anim.bellyCompression = 1;
-    this.fatigueTimer = 0;
-    this.buuBody.position.set(0, this.restY);
-    this.buuBody.rotation = 0;
-    this.updateArmIK();
   }
 }

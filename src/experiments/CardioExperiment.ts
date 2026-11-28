@@ -3,9 +3,9 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import { CartoonLimb } from '../engine/animation/CartoonLimb';
 import { CapeFlutterController } from '../engine/animation/SecondaryMotion';
 import { PointerVelocityTracker } from '../engine/input/PointerVelocityTracker';
-import { BaseCharacter, type CharacterContext } from './BaseCharacter';
+import { BaseExperiment, type ExperimentContext } from './BaseExperiment';
 
-export class CardioBuu extends BaseCharacter {
+export class CardioExperiment extends BaseExperiment {
   private readonly velocityTracker = new PointerVelocityTracker(1450);
   private readonly capeCtrl = new CapeFlutterController();
 
@@ -16,31 +16,31 @@ export class CardioBuu extends BaseCharacter {
   private readonly torsoSprite: Sprite;
   private readonly capeLeft: Sprite;
   private readonly capeRight: Sprite;
-  private readonly capeKnot: Sprite;
   private readonly leftLeg: Sprite;
   private readonly rightLeg: Sprite;
   private readonly leftArmLimb = new CartoonLimb({ outerWidth: 22, innerWidth: 14 });
   private readonly rightArmLimb = new CartoonLimb({ outerWidth: 22, innerWidth: 14 });
   private readonly leftGlove: Sprite;
   private readonly rightGlove: Sprite;
-  private readonly treadmillFrame: Sprite;
 
   private readonly beltContainer = new Container();
   private readonly beltStripes: Graphics[] = [];
+  private readonly speedLines = new Graphics();
+
   private beltOffset = 0;
   private runPhase = 0;
   private prevStepSin = 0;
-  private sweatCooldown = 0;
   private highIntensityDuration = 0;
   private stepRepAccum = 0;
 
-  constructor(ctx: CharacterContext) {
+  constructor(ctx: ExperimentContext) {
     super('cardio', ctx);
     const { assets } = ctx;
 
-    // 1. Treadmill deck bed & animated belt
+    this.stageGroup.addChild(this.speedLines);
+
     const beltBg = new Graphics();
-    beltBg.poly([-28, 42, 54, 34, 72, 102, -26, 112]).fill({ color: 0x221e29 });
+    beltBg.poly([-28, 42, 54, 34, 72, 102, -26, 112]).fill({ color: 0x281c2a });
     this.stageGroup.addChild(beltBg);
 
     const beltMask = new Graphics();
@@ -51,12 +51,11 @@ export class CardioBuu extends BaseCharacter {
 
     for (let i = 0; i < 6; i++) {
       const stripe = new Graphics();
-      stripe.roundRect(-30, -3, 60, 5, 2.5).fill({ color: 0xf5f2ed, alpha: 0.28 });
+      stripe.roundRect(-30, -3, 60, 5, 2.5).fill({ color: 0xf2f0e8, alpha: 0.3 });
       this.beltContainer.addChild(stripe);
       this.beltStripes.push(stripe);
     }
 
-    // 2. Buu Runner container
     this.buuRunner.position.set(-4, -26);
     this.stageGroup.addChild(this.buuRunner);
 
@@ -96,11 +95,11 @@ export class CardioBuu extends BaseCharacter {
     this.torsoSprite.position.set(0, -4);
     this.buuRunner.addChild(this.torsoSprite);
 
-    this.capeKnot = new Sprite(assets.get('cape_knot'));
-    this.capeKnot.anchor.set(0.5);
-    this.capeKnot.scale.set(0.34);
-    this.capeKnot.position.set(0, -23);
-    this.buuRunner.addChild(this.capeKnot);
+    const capeKnot = new Sprite(assets.get('cape_knot'));
+    capeKnot.anchor.set(0.5);
+    capeKnot.scale.set(0.34);
+    capeKnot.position.set(0, -23);
+    this.buuRunner.addChild(capeKnot);
 
     this.headContainer.position.set(0, -44);
     this.buuRunner.addChild(this.headContainer);
@@ -123,12 +122,11 @@ export class CardioBuu extends BaseCharacter {
     this.headContainer.addChild(this.faceSprite);
     this.expressions = this.createExpressionController(this.faceSprite);
 
-    // 3. Treadmill frame layered cleanly around Buu's lower body + seamless arms & gloves gripping bar
-    this.treadmillFrame = new Sprite(assets.get('treadmill_frame'));
-    this.treadmillFrame.anchor.set(0.5);
-    this.treadmillFrame.scale.set(0.52);
-    this.treadmillFrame.position.set(10, 56);
-    this.stageGroup.addChild(this.treadmillFrame);
+    const treadmillFrame = new Sprite(assets.get('treadmill_frame'));
+    treadmillFrame.anchor.set(0.5);
+    treadmillFrame.scale.set(0.52);
+    treadmillFrame.position.set(10, 56);
+    this.stageGroup.addChild(treadmillFrame);
 
     this.stageGroup.addChild(this.leftArmLimb, this.rightArmLimb);
 
@@ -147,35 +145,35 @@ export class CardioBuu extends BaseCharacter {
     this.updateArms();
   }
 
-  public override handlePointerMove(localX: number, localY: number): void {
-    this.velocityTracker.sample(localX, localY);
-    if (this.fsm.state === 'idle' && this.velocityTracker.getIntensity() > 0.16) {
-      this.fsm.setState('action', true);
-    }
+  protected onPointerDown(): void {
+    this.boostSpeed();
   }
 
-  public triggerPrimaryAction(): void {
-    this.velocityTracker.boost(0.42);
-    if (this.fsm.state !== 'exhausted') {
-      this.fsm.setState('action', true);
-    }
+  protected override onPointerMove(_lx: number, _ly: number, globalX: number, globalY: number): void {
+    this.velocityTracker.sample(globalX, globalY);
+  }
+
+  public triggerKeyAction(down: boolean): void {
+    if (down) this.boostSpeed();
+  }
+
+  private boostSpeed(): void {
+    if (this.fsm.state === 'exhausted') return;
+    this.velocityTracker.boost(0.45);
     this.bellyCtrl.impulse(1.8);
+    this.emitRhythmRing(0, 0, 290, 0.65, 3.5);
     this.ctx.sound.playCardioStep(this.intensity);
-    this.ctx.onKineticPulse?.('cardio', 0.5 + this.intensity * 0.5, 'normal');
   }
 
   private triggerExhaustionSlump(): void {
     this.fsm.setState('exhausted', true);
     this.expressions.set('exhausted');
     this.highIntensityDuration = 0;
-    this.ctx.onKineticPulse?.('cardio', 1.1, 'exhausted');
-
-    const g = this.root.getGlobalPosition();
-    this.ctx.particles.emitSweat(g.x, g.y - 50, 4);
+    this.emitRhythmRing(0, -10, 330, 0.85, 5);
 
     const tl = this.trackTimeline(gsap.timeline());
     tl.to(this.buuRunner, { y: -12, duration: 0.25, ease: 'power2.out' });
-    tl.to(this.buuRunner, { y: -16, duration: 0.4, yoyo: true, repeat: 2, ease: 'sine.inOut' });
+    tl.to(this.buuRunner, { y: -16, duration: 0.42, yoyo: true, repeat: 2, ease: 'sine.inOut' });
     tl.call(() => {
       this.velocityTracker.reset();
       this.fsm.setState('idle', true);
@@ -200,31 +198,29 @@ export class CardioBuu extends BaseCharacter {
     const targetIntensity = this.fsm.state === 'exhausted' ? 0 : this.velocityTracker.getIntensity();
     this.intensity += (targetIntensity - this.intensity) * Math.min(1, dt * 8);
 
-    if (this.intensity > 0.68 && this.fsm.state !== 'exhausted') {
+    if (this.intensity > 0.65 && this.fsm.state !== 'exhausted') {
       this.highIntensityDuration += dt;
-      if (this.highIntensityDuration > 3.6) {
+      if (this.highIntensityDuration > 3.4) {
         this.triggerExhaustionSlump();
       }
     } else {
       this.highIntensityDuration = Math.max(0, this.highIntensityDuration - dt * 1.4);
     }
 
-    if (this.fsm.state !== 'exhausted' && this.fsm.state !== 'celebration') {
-      if (this.intensity > 0.55) {
+    if (this.fsm.state !== 'exhausted') {
+      if (this.intensity > 0.52) {
         this.expressions.set('desperate');
         this.fsm.setState('effort', true);
-      } else if (this.intensity > 0.18) {
+      } else if (this.intensity > 0.16) {
         this.expressions.set('effort');
         this.fsm.setState('action', true);
       } else {
         this.expressions.set('idle');
-        if (this.fsm.state !== 'idle') {
-          this.fsm.setState('idle', true);
-        }
+        if (this.fsm.state !== 'idle') this.fsm.setState('idle', true);
       }
     }
 
-    const runSpeed = this.fsm.state === 'exhausted' ? 1.5 : 7.5 + this.intensity * 19.0;
+    const runSpeed = this.fsm.state === 'exhausted' ? 1.5 : 7.5 + this.intensity * 20;
     this.runPhase += dt * runSpeed;
     this.beltOffset = (this.beltOffset + dt * (55 + this.intensity * 260)) % 22;
 
@@ -237,13 +233,13 @@ export class CardioBuu extends BaseCharacter {
     }
 
     const s = Math.sin(this.runPhase);
-    const bounce = Math.abs(Math.cos(this.runPhase)) * (4 + this.intensity * 8);
+    const bounce = Math.abs(Math.cos(this.runPhase)) * (4 + this.intensity * 9);
 
-    if (this.prevStepSin <= 0 && s > 0 && this.intensity > 0.12) {
+    if (this.prevStepSin <= 0 && s > 0 && this.intensity > 0.14) {
       this.stepRepAccum += 1;
       if (this.stepRepAccum >= 4) {
         this.stepRepAccum = 0;
-        this.incrementRep();
+        this.reps += 1;
       }
       this.ctx.sound.playCardioStep(this.intensity);
     }
@@ -259,6 +255,7 @@ export class CardioBuu extends BaseCharacter {
         -4 + Math.sin(this.runPhase * 0.5) * (1.5 + this.intensity * 3),
         -26 - bounce,
       );
+      this.buuRunner.rotation = this.intensity * 0.08;
     }
     this.leftGlove.position.y = 12 - bounce * 0.16;
     this.rightGlove.position.y = 18 - bounce * 0.16;
@@ -281,25 +278,24 @@ export class CardioBuu extends BaseCharacter {
       0.2 + this.intensity * 0.9,
     );
 
-    if (this.intensity > 0.45 && this.fsm.state !== 'exhausted') {
-      this.sweatCooldown -= dt;
-      if (this.sweatCooldown <= 0) {
-        this.sweatCooldown = 0.26 - this.intensity * 0.14;
-        const g = this.root.getGlobalPosition();
-        this.ctx.particles.emitSweat(g.x, g.y - 54 * this.root.scale.y, 1);
-        if (this.intensity > 0.6) {
-          this.ctx.particles.emitSpeedLines(g.x - 45 * this.root.scale.x, g.y - 24 * this.root.scale.y, -1, 1);
-        }
+    // Crisp horizontal speed lines only when sprinting
+    this.speedLines.clear();
+    if (this.intensity > 0.32 && this.fsm.state !== 'exhausted') {
+      const count = 6;
+      for (let i = 0; i < count; i++) {
+        const ly = -90 + i * 36;
+        const span = 440;
+        const lx = 220 - ((this.time * (420 + this.intensity * 680) + i * 95) % span);
+        this.speedLines
+          .moveTo(lx, ly)
+          .lineTo(lx - (38 + this.intensity * 45), ly)
+          .stroke({
+            color: 0xffffff,
+            width: 3,
+            alpha: (this.intensity - 0.3) * 0.85,
+            cap: 'round',
+          });
       }
     }
-  }
-
-  protected onReset(): void {
-    this.velocityTracker.reset();
-    this.capeCtrl.reset();
-    this.highIntensityDuration = 0;
-    this.stepRepAccum = 0;
-    this.buuRunner.position.set(-4, -26);
-    this.updateArms();
   }
 }

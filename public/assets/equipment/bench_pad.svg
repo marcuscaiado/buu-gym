@@ -1,12 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 390" width="260" height="390">
-  <!-- Black bench legs -->
-  <rect x="44" y="328" width="172" height="34" rx="10" fill="#292530"/>
-  <rect x="86" y="344" width="88" height="24" rx="8" fill="#18151D"/>
-  <rect x="64" y="18" width="132" height="22" rx="8" fill="#292530"/>
-
-  <!-- Padded off-white bench body -->
-  <path d="M 48 48 C 48 26, 74 18, 130 18 C 186 18, 212 26, 212 48 L 222 292 C 224 326, 192 346, 130 346 C 68 346, 36 326, 38 292 Z" fill="#F5F2ED" stroke="#292530" stroke-width="7" stroke-linejoin="round"/>
-  <!-- Side thickness & cushion shading -->
-  <path d="M 42 292 C 56 328, 204 328, 218 292 C 216 324, 186 340, 130 340 C 74 340, 44 324, 42 292 Z" fill="#D5CEC4"/>
-  <path d="M 62 54 C 64 40, 86 34, 130 34 C 174 34, 196 40, 198 54" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+  <rect x="44" y="328" width="172" height="34" rx="10" fill="#281C2A"/>
+  <rect x="86" y="344" width="88" height="24" rx="8" fill="#18121A"/>
+  <rect x="64" y="18" width="132" height="22" rx="8" fill="#281C2A"/>
+  <path d="M 48 48 C 48 26, 74 18, 130 18 C 186 18, 212 26, 212 48 L 222 292 C 224 326, 192 346, 130 346 C 68 346, 36 326, 38 292 Z" fill="#F2F0E8" stroke="#281C2A" stroke-width="8.5" stroke-linejoin="round"/>
+  <path d="M 42 292 C 56 328, 204 328, 218 292 C 216 324, 186 340, 130 340 C 74 340, 44 324, 42 292 Z" fill="#D2CAC0"/>
+  <path d="M 62 54 C 64 40, 86 34, 130 34 C 174 34, 196 40, 198 54" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.82"/>
 </svg>

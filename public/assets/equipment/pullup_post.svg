@@ -1,8 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 290" width="76" height="290">
-  <!-- Pull-up upright purple post -->
-  <path d="M 16 274 L 18 32 C 18 16, 28 10, 38 10 C 48 10, 58 16, 58 32 L 60 274 C 60 280, 16 280, 16 274 Z" fill="#8265C0" stroke="#292530" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M 24 32 C 24 22, 30 18, 34 18 L 34 268 L 24 268 Z" fill="#AA91DF" opacity="0.78"/>
-  <path d="M 46 22 L 52 24 L 54 270 L 46 270 Z" fill="#5D4494" opacity="0.55"/>
-  <!-- Bar socket collar -->
-  <circle cx="38" cy="46" r="11" fill="#D8DCE6" stroke="#292530" stroke-width="4.5"/>
+  <path d="M 16 274 L 18 32 C 18 16, 28 10, 38 10 C 48 10, 58 16, 58 32 L 60 274 C 60 280, 16 280, 16 274 Z" fill="#7058A8" stroke="#281C2A" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M 24 32 C 24 22, 30 18, 34 18 L 34 268 L 24 268 Z" fill="#A894D8" opacity="0.82"/>
+  <path d="M 46 22 L 52 24 L 54 270 L 46 270 Z" fill="#543E88" opacity="0.6"/>
+  <circle cx="38" cy="46" r="11" fill="#D8DCE6" stroke="#281C2A" stroke-width="5"/>
 </svg>

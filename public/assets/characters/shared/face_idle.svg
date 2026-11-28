@@ -1,13 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" width="200" height="120">
-  <!-- Soft blush -->
-  <ellipse cx="48" cy="68" rx="14" ry="7" fill="#E96B96" opacity="0.5"/>
-  <ellipse cx="152" cy="68" rx="14" ry="7" fill="#E96B96" opacity="0.5"/>
-  <!-- Cute content happy curved eyes -->
-  <path d="M 52 50 C 60 40, 74 40, 82 50" fill="none" stroke="#292530" stroke-width="5.5" stroke-linecap="round"/>
-  <path d="M 118 50 C 126 40, 140 40, 148 50" fill="none" stroke="#292530" stroke-width="5.5" stroke-linecap="round"/>
-  <!-- Tiny playful brows -->
-  <path d="M 58 30 C 65 26, 74 27, 80 31" fill="none" stroke="#292530" stroke-width="4" stroke-linecap="round"/>
-  <path d="M 120 31 C 126 27, 135 26, 142 30" fill="none" stroke="#292530" stroke-width="4" stroke-linecap="round"/>
-  <!-- Cute satisfied Buu smile -->
-  <path d="M 88 82 C 95 90, 105 90, 112 82" fill="none" stroke="#292530" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="48" cy="68" rx="14" ry="7" fill="#CC547C" opacity="0.45"/>
+  <ellipse cx="152" cy="68" rx="14" ry="7" fill="#CC547C" opacity="0.45"/>
+  <path d="M 52 50 C 60 40, 74 40, 82 50" fill="none" stroke="#281C2A" stroke-width="6" stroke-linecap="round"/>
+  <path d="M 118 50 C 126 40, 140 40, 148 50" fill="none" stroke="#281C2A" stroke-width="6" stroke-linecap="round"/>
+  <path d="M 58 30 C 65 26, 74 27, 80 31" fill="none" stroke="#281C2A" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M 120 31 C 126 27, 135 26, 142 30" fill="none" stroke="#281C2A" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M 88 82 C 95 90, 105 90, 112 82" fill="none" stroke="#281C2A" stroke-width="5.5" stroke-linecap="round"/>
 </svg>

@@ -1,22 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 270" width="260" height="270">
-  <!-- Elevated 3/4 view of Bench Press Buu lying on bench: chubby pink chest/belly + black belt + golden M + puffy white trousers -->
-  <!-- Chest & belly -->
-  <path d="M 48 64 C 50 28, 86 16, 130 16 C 174 16, 210 28, 212 64 C 224 94, 218 140, 198 158 C 172 168, 88 168, 62 158 C 42 140, 36 94, 48 64 Z" fill="#F39AB7" stroke="#292530" stroke-width="6.5" stroke-linejoin="round"/>
-  <!-- Belly cel-shading & shine -->
-  <path d="M 54 114 C 76 146, 184 146, 206 114 C 202 142, 184 156, 130 156 C 76 156, 58 142, 54 114 Z" fill="#D96891" opacity="0.52"/>
-  <ellipse cx="102" cy="78" rx="22" ry="12" transform="rotate(-14 102 78)" fill="#FFD3E2" opacity="0.68"/>
-  <path d="M 122 108 C 126 112, 134 112, 138 108" fill="none" stroke="#B64B73" stroke-width="4" stroke-linecap="round"/>
+  <path d="M 48 64 C 50 28, 86 16, 130 16 C 174 16, 210 28, 212 64 C 224 94, 218 140, 198 158 C 172 168, 88 168, 62 158 C 42 140, 36 94, 48 64 Z" fill="#F8A0B4" stroke="#281C2A" stroke-width="8.5" stroke-linejoin="round"/>
+  <path d="M 54 114 C 76 146, 184 146, 206 114 C 202 142, 184 156, 130 156 C 76 156, 58 142, 54 114 Z" fill="#CC547C" opacity="0.6"/>
+  <ellipse cx="102" cy="78" rx="22" ry="12" transform="rotate(-14 102 78)" fill="#FCD0DC" opacity="0.78"/>
+  <path d="M 122 108 C 126 112, 134 112, 138 108" fill="none" stroke="#9C3C60" stroke-width="4.2" stroke-linecap="round"/>
 
-  <!-- Baggy white trousers cushion (bottom 3/4 view) -->
-  <path d="M 52 152 C 34 186, 48 238, 92 250 C 114 256, 146 256, 168 250 C 212 238, 226 186, 208 152 Z" fill="#F5F2ED" stroke="#292530" stroke-width="6.5" stroke-linejoin="round"/>
-  <!-- Trousers folds & cel shading -->
-  <path d="M 48 206 C 76 238, 184 238, 212 206 C 204 236, 174 250, 130 250 C 86 250, 56 236, 48 206 Z" fill="#DCD6CC" opacity="0.65"/>
-  <path d="M 130 198 C 130 218, 126 238, 130 248" fill="none" stroke="#292530" stroke-width="4.5" stroke-linecap="round"/>
-  <path d="M 66 190 C 82 202, 102 204, 114 198" fill="none" stroke="#A79F95" stroke-width="4" stroke-linecap="round"/>
-  <path d="M 194 190 C 178 202, 158 204, 146 198" fill="none" stroke="#A79F95" stroke-width="4" stroke-linecap="round"/>
+  <path d="M 52 152 C 34 186, 48 238, 92 250 C 114 256, 146 256, 168 250 C 212 238, 226 186, 208 152 Z" fill="#F2F0E8" stroke="#281C2A" stroke-width="8.5" stroke-linejoin="round"/>
+  <path d="M 48 206 C 76 238, 184 238, 212 206 C 204 236, 174 250, 130 250 C 86 250, 56 236, 48 206 Z" fill="#D2CAC0" opacity="0.75"/>
+  <path d="M 130 198 C 130 218, 126 238, 130 248" fill="none" stroke="#281C2A" stroke-width="5" stroke-linecap="round"/>
+  <path d="M 66 190 C 82 202, 102 204, 114 198" fill="none" stroke="#9E958C" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M 194 190 C 178 202, 158 204, 146 198" fill="none" stroke="#9E958C" stroke-width="4.2" stroke-linecap="round"/>
 
-  <!-- Black Belt & Golden M Buckle -->
-  <path d="M 49 144 C 84 162, 176 162, 211 144 L 214 164 C 176 182, 84 182, 46 164 Z" fill="#292530" stroke="#292530" stroke-width="4" stroke-linejoin="round"/>
-  <ellipse cx="130" cy="164" rx="26" ry="13" fill="#FFD44F" stroke="#292530" stroke-width="4.5"/>
-  <path d="M 116 170 L 120 158 L 130 167 L 140 158 L 144 170" fill="none" stroke="#292530" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 49 144 C 84 162, 176 162, 211 144 L 214 164 C 176 182, 84 182, 46 164 Z" fill="#281C2A" stroke="#281C2A" stroke-width="4.5" stroke-linejoin="round"/>
+  <ellipse cx="130" cy="164" rx="26" ry="13" fill="#F8C842" stroke="#281C2A" stroke-width="5"/>
+  <path d="M 116 170 L 120 158 L 130 167 L 140 158 L 144 170" fill="none" stroke="#281C2A" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

@@ -3,9 +3,9 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import { CartoonLimb } from '../engine/animation/CartoonLimb';
 import { solveTwoBoneIK } from '../engine/animation/JointConstraint';
 import { Spring1D } from '../engine/physics/Spring';
-import { BaseCharacter, type CharacterContext } from './BaseCharacter';
+import { BaseExperiment, type ExperimentContext } from './BaseExperiment';
 
-export class BenchBuu extends BaseCharacter {
+export class BenchExperiment extends BaseExperiment {
   private readonly headContainer = new Container();
   private readonly antennaSprite: Sprite;
   private readonly faceSprite: Sprite;
@@ -13,31 +13,35 @@ export class BenchBuu extends BaseCharacter {
   private readonly leftBoot: Sprite;
   private readonly rightBoot: Sprite;
   private readonly barbellContainer = new Container();
+  private readonly barGraphic = new Graphics();
 
-  private readonly leftArmLimb = new CartoonLimb({ outerWidth: 24, innerWidth: 15 });
-  private readonly rightArmLimb = new CartoonLimb({ outerWidth: 24, innerWidth: 15 });
+  private readonly leftArmLimb = new CartoonLimb({ outerWidth: 24, innerWidth: 15.5 });
+  private readonly rightArmLimb = new CartoonLimb({ outerWidth: 24, innerWidth: 15.5 });
   private readonly leftGlove: Sprite;
   private readonly rightGlove: Sprite;
 
   private readonly barSpring = new Spring1D(0, {
-    stiffness: 170,
-    damping: 18,
-    min: -0.05,
+    stiffness: 145,
+    damping: 17,
+    min: -0.06,
     max: 1.08,
   });
 
   private isHolding = false;
   private holdDuration = 0;
   private reachedPeakThisRep = false;
-  private sweatCooldown = 0;
+  private ringCooldown = 0;
 
   private readonly restBarY = -14;
-  private readonly topBarY = -56;
+  private readonly topBarY = -58;
   private readonly gripX = 56;
 
-  constructor(ctx: CharacterContext) {
+  constructor(ctx: ExperimentContext) {
     super('bench', ctx);
     const { assets } = ctx;
+
+    this.shadow.position.set(0, 4);
+    this.shadow.scale.set(0.85, 1.05);
 
     const bench = new Sprite(assets.get('bench_pad'));
     bench.anchor.set(0.5);
@@ -87,20 +91,12 @@ export class BenchBuu extends BaseCharacter {
     this.rightBoot.rotation = 0.18;
     this.stageGroup.addChild(this.rightBoot);
 
-    // Seamless IK arms behind barbell
     this.stageGroup.addChild(this.leftArmLimb, this.rightArmLimb);
 
-    // Unified Barbell Container
     this.barbellContainer.position.set(0, this.restBarY);
     this.stageGroup.addChild(this.barbellContainer);
-
-    const bar = new Graphics();
-    bar
-      .roundRect(-96, -6, 192, 12, 6)
-      .fill({ color: 0xd8dce6 })
-      .stroke({ color: 0x292530, width: 4 });
-    bar.roundRect(-86, -3, 172, 3.5, 2).fill({ color: 0xffffff, alpha: 0.75 });
-    this.barbellContainer.addChild(bar);
+    this.barbellContainer.addChild(this.barGraphic);
+    this.drawBar(0);
 
     const leftPlates = new Sprite(assets.get('weight_plate_stack'));
     leftPlates.anchor.set(0.95, 0.5);
@@ -128,8 +124,39 @@ export class BenchBuu extends BaseCharacter {
     this.updateArmIK(0, this.restBarY, 0);
   }
 
-  public override handlePointerDown(): void {
-    if (this.fsm.state === 'exhausted') return;
+  private drawBar(flex: number): void {
+    // Subtle dynamic barbell flex when heavily lifted!
+    const bow = flex * 5.5;
+    this.barGraphic.clear();
+    this.barGraphic
+      .moveTo(-94, bow)
+      .quadraticCurveTo(0, -bow * 0.5, 94, bow)
+      .stroke({ color: 0x281c2a, width: 14, cap: 'round' });
+    this.barGraphic
+      .moveTo(-94, bow)
+      .quadraticCurveTo(0, -bow * 0.5, 94, bow)
+      .stroke({ color: 0xd8dce6, width: 7.5, cap: 'round' });
+    this.barGraphic
+      .moveTo(-84, bow - 2)
+      .quadraticCurveTo(0, -bow * 0.5 - 2, 84, bow - 2)
+      .stroke({ color: 0xffffff, width: 2.2, alpha: 0.78, cap: 'round' });
+  }
+
+  protected onPointerDown(): void {
+    this.startHold();
+  }
+
+  protected override onPointerUp(): void {
+    this.endHold();
+  }
+
+  public triggerKeyAction(down: boolean): void {
+    if (down) this.startHold();
+    else this.endHold();
+  }
+
+  private startHold(): void {
+    if (this.fsm.state === 'exhausted' || this.isHolding) return;
     this.isHolding = true;
     this.holdDuration = 0;
     this.reachedPeakThisRep = false;
@@ -139,7 +166,7 @@ export class BenchBuu extends BaseCharacter {
     this.ctx.sound.playBenchLift();
   }
 
-  public override handlePointerUp(): void {
+  private endHold(): void {
     if (!this.isHolding) return;
     this.isHolding = false;
     this.barSpring.target = 0;
@@ -148,23 +175,12 @@ export class BenchBuu extends BaseCharacter {
     }
   }
 
-  public triggerPrimaryAction(): void {
-    if (this.fsm.state === 'exhausted') return;
-    this.handlePointerDown();
-    const tl = this.trackTimeline(gsap.timeline());
-    tl.call(() => {
-      this.handlePointerUp();
-    }, undefined, 0.42);
-  }
-
   private playExhaustedMoment(): void {
     this.isHolding = false;
     this.barSpring.target = 0;
     this.fsm.setState('exhausted', true);
     this.expressions.set('exhausted');
-    this.ctx.onKineticPulse?.('bench', 1.1, 'exhausted');
-    const g = this.root.getGlobalPosition();
-    this.ctx.particles.emitSweat(g.x, g.y - 68, 3);
+    this.emitRhythmRing(0, -24, 320, 0.85, 5);
 
     const tl = this.trackTimeline(gsap.timeline());
     tl.call(
@@ -174,7 +190,7 @@ export class BenchBuu extends BaseCharacter {
         this.expressions.set('idle');
       },
       undefined,
-      1.3,
+      1.35,
     );
   }
 
@@ -184,30 +200,26 @@ export class BenchBuu extends BaseCharacter {
       this.intensity = Math.min(1, 0.35 + this.holdDuration * 0.45);
       this.exhaustion = Math.min(1, this.exhaustion + dt * 0.14);
 
-      if (this.holdDuration > 0.7) {
+      this.ringCooldown -= dt;
+      if (this.ringCooldown <= 0) {
+        this.ringCooldown = 0.4;
+        this.emitRhythmRing(0, -24, 240 + this.intensity * 100, 0.7, 3.5);
+      }
+
+      if (this.holdDuration > 0.65) {
         this.expressions.set('desperate');
       }
       if (this.barSpring.value > 0.88 && !this.reachedPeakThisRep) {
         this.reachedPeakThisRep = true;
-        this.incrementRep();
-        this.ctx.onKineticPulse?.('bench', 0.9, 'normal');
-        this.bellyCtrl.impulse(2.2);
-        const g = this.root.getGlobalPosition();
-        this.ctx.particles.emitSparkles(g.x, g.y - 72 * this.root.scale.y, 4);
+        this.reps += 1;
+        this.bellyCtrl.impulse(2.4);
+        this.emitRhythmRing(0, -44, 320, 0.72, 4.5);
         if (this.reps > 0 && this.reps % 5 === 0) {
           this.playExhaustedMoment();
         }
       }
-
-      if (this.holdDuration > 0.5) {
-        this.sweatCooldown -= dt;
-        if (this.sweatCooldown <= 0) {
-          this.sweatCooldown = 0.36;
-          const g = this.root.getGlobalPosition();
-          this.ctx.particles.emitSweat(g.x, g.y - 68 * this.root.scale.y, 1);
-        }
-      }
     } else {
+      this.ringCooldown = 0;
       this.intensity = Math.max(0, this.intensity - dt * 2.5);
       this.exhaustion = Math.max(0, this.exhaustion - dt * 0.22);
       if (this.fsm.state === 'recovery' && this.barSpring.value < 0.06) {
@@ -217,8 +229,9 @@ export class BenchBuu extends BaseCharacter {
     }
 
     const lift = this.barSpring.update(dt);
+    this.drawBar(this.isHolding ? 0.5 + lift * 0.7 : lift * 0.4);
 
-    const shakeAmp = this.isHolding ? 0.8 + Math.min(2.6, this.holdDuration * 1.4) : 0.25;
+    const shakeAmp = this.isHolding ? 0.9 + Math.min(2.8, this.holdDuration * 1.4) : 0.25;
     const shakeX = Math.sin(this.time * 42) * shakeAmp;
     const shakeY = Math.cos(this.time * 37) * shakeAmp * 0.5;
     const wobbleRot = Math.sin(this.time * 6.5) * (0.012 + (this.isHolding ? 0.032 : 0));
@@ -231,7 +244,7 @@ export class BenchBuu extends BaseCharacter {
     const jiggle = this.bellyCtrl.update(dt, 1 + breathe - lift * 0.05);
     this.bodySprite.scale.set(0.54 * jiggle.scaleX, 0.54 * jiggle.scaleY);
 
-    const kick = this.isHolding ? Math.sin(this.time * 14) * 0.14 : Math.sin(this.time * 2.1) * 0.04;
+    const kick = this.isHolding ? Math.sin(this.time * 14) * 0.16 : Math.sin(this.time * 2.1) * 0.04;
     this.leftBoot.rotation = -0.18 + kick;
     this.rightBoot.rotation = 0.18 - kick;
 
@@ -256,15 +269,5 @@ export class BenchBuu extends BaseCharacter {
 
     this.leftArmLimb.updatePose(shoulderL, ikL.elbow, ikL.hand);
     this.rightArmLimb.updatePose(shoulderR, ikR.elbow, ikR.hand);
-  }
-
-  protected onReset(): void {
-    this.isHolding = false;
-    this.holdDuration = 0;
-    this.reachedPeakThisRep = false;
-    this.barSpring.reset(0);
-    this.barbellContainer.position.set(0, this.restBarY);
-    this.barbellContainer.rotation = 0;
-    this.updateArmIK(0, this.restBarY, 0);
   }
 }
