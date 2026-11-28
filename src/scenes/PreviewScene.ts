@@ -65,7 +65,7 @@ export class PreviewScene {
     const rows = Math.ceil(4 / cols);
     const cellW = width / cols;
     const cellH = (height - 70) / rows;
-    const scale = Math.min(cellW / 310, cellH / 320, 1.18);
+    const scale = Math.min(cellW / 370, cellH / 340, 1.0);
 
     this.characters.forEach((char, idx) => {
       const r = Math.floor(idx / cols);

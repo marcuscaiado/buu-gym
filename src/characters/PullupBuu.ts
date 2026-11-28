@@ -1,13 +1,8 @@
 import gsap from 'gsap';
 import { Container, Graphics, Sprite } from 'pixi.js';
+import { CartoonLimb } from '../engine/animation/CartoonLimb';
 import { solveTwoBoneIK } from '../engine/animation/JointConstraint';
 import { BaseCharacter, type CharacterContext } from './BaseCharacter';
-
-interface ArmRig {
-  upper: Sprite;
-  forearm: Sprite;
-  glove: Sprite;
-}
 
 export class PullupBuu extends BaseCharacter {
   private readonly buuBody = new Container();
@@ -20,24 +15,25 @@ export class PullupBuu extends BaseCharacter {
   private readonly leftLeg: Sprite;
   private readonly rightLeg: Sprite;
 
-  private readonly leftArm: ArmRig;
-  private readonly rightArm: ArmRig;
+  private readonly leftArmLimb = new CartoonLimb({ outerWidth: 25, innerWidth: 16 });
+  private readonly rightArmLimb = new CartoonLimb({ outerWidth: 25, innerWidth: 16 });
+  private readonly leftGlove: Sprite;
+  private readonly rightGlove: Sprite;
   private readonly barGraphic = new Graphics();
 
-  // Animated rig parameters (owned by GSAP during reps, blended in ticker)
   private readonly anim = {
-    bodyY: -12,
+    bodyY: 4,
     bodyX: 0,
     torsoTilt: 0,
     legSwing: 0,
     bellyCompression: 1,
   };
 
-  private readonly restY = -12;
-  private readonly peakY = -60;
-  private readonly barY = -98;
-  private readonly handLeftX = -56;
-  private readonly handRightX = 56;
+  private readonly restY = 4;
+  private readonly peakY = -48;
+  private readonly barY = -104;
+  private readonly handLeftX = -62;
+  private readonly handRightX = 62;
   private fatigueTimer = 0;
 
   constructor(ctx: CharacterContext) {
@@ -73,11 +69,13 @@ export class PullupBuu extends BaseCharacter {
       .fill({ color: 0xffffff, alpha: 0.75 });
     this.stageGroup.addChild(this.barGraphic);
 
-    // 3. Buu Hanging Body Container
+    // 3. Seamless continuous IK arms behind shoulders
+    this.stageGroup.addChild(this.leftArmLimb, this.rightArmLimb);
+
+    // 4. Buu Hanging Body Container
     this.buuBody.position.set(0, this.restY);
     this.stageGroup.addChild(this.buuBody);
 
-    // Legs behind trousers
     this.leftLeg = new Sprite(assets.get('leg_boot'));
     this.leftLeg.anchor.set(0.5, 0.14);
     this.leftLeg.scale.set(-0.34, 0.34);
@@ -92,45 +90,18 @@ export class PullupBuu extends BaseCharacter {
     this.rightLeg.rotation = 0.22;
     this.buuBody.addChild(this.rightLeg);
 
-    // Trousers
     this.trousersSprite = new Sprite(assets.get('trousers'));
     this.trousersSprite.anchor.set(0.5, 0.3);
     this.trousersSprite.scale.set(0.37);
     this.trousersSprite.position.set(0, 22);
     this.buuBody.addChild(this.trousersSprite);
 
-    // Torso / Belly
     this.torsoSprite = new Sprite(assets.get('torso_bare'));
     this.torsoSprite.anchor.set(0.5, 0.55);
     this.torsoSprite.scale.set(0.37);
     this.torsoSprite.position.set(0, -4);
     this.buuBody.addChild(this.torsoSprite);
 
-    // 4. Articulated IK Arms (rendered in stageGroup so hands lock to the bar!)
-    const makeArm = (): ArmRig => {
-      const upper = new Sprite(assets.get('arm_upper'));
-      upper.anchor.set(0.5, 0.18);
-      upper.scale.set(0.33);
-
-      const forearm = new Sprite(assets.get('arm_forearm'));
-      forearm.anchor.set(0.5, 0.18);
-      forearm.scale.set(0.33);
-
-      const glove = new Sprite(assets.get('glove_grip'));
-      glove.anchor.set(0.5, 0.55);
-      glove.scale.set(0.24);
-
-      this.stageGroup.addChild(upper, forearm);
-      return { upper, forearm, glove };
-    };
-
-    this.leftArm = makeArm();
-    this.rightArm = makeArm();
-
-    // Re-layer buuBody & head above upper arms, and gloves in front of bar!
-    this.stageGroup.setChildIndex(this.buuBody, this.stageGroup.children.length - 1);
-
-    // Head + Face + Antenna
     this.headContainer.position.set(0, -46);
     this.buuBody.addChild(this.headContainer);
 
@@ -153,21 +124,23 @@ export class PullupBuu extends BaseCharacter {
 
     this.expressions = this.createExpressionController(this.faceSprite);
 
-    // Gloves sit right over the bar in front
-    this.leftArm.glove.position.set(this.handLeftX, this.barY);
-    this.rightArm.glove.position.set(this.handRightX, this.barY);
-    this.leftArm.glove.scale.set(-0.23, 0.23);
-    this.rightArm.glove.scale.set(0.23, 0.23);
-    this.stageGroup.addChild(this.leftArm.glove, this.rightArm.glove);
+    // 5. Gripping yellow gloves locked over the horizontal bar
+    this.leftGlove = new Sprite(assets.get('glove_grip'));
+    this.leftGlove.anchor.set(0.5, 0.55);
+    this.leftGlove.scale.set(-0.23, 0.23);
+    this.leftGlove.position.set(this.handLeftX, this.barY);
 
+    this.rightGlove = new Sprite(assets.get('glove_grip'));
+    this.rightGlove.anchor.set(0.5, 0.55);
+    this.rightGlove.scale.set(0.23, 0.23);
+    this.rightGlove.position.set(this.handRightX, this.barY);
+
+    this.stageGroup.addChild(this.leftGlove, this.rightGlove);
     this.updateArmIK();
   }
 
   public triggerPrimaryAction(): void {
-    // Allow rapid re-triggering from recovery/celebration, never stuck in exhausted
-    if (this.fsm.state === 'exhausted') {
-      return;
-    }
+    if (this.fsm.state === 'exhausted') return;
 
     this.killTimelines();
     this.exhaustion = Math.min(1.2, this.exhaustion + 0.19);
@@ -188,7 +161,6 @@ export class PullupBuu extends BaseCharacter {
     this.antennaCtrl.impulse(-4.5);
 
     const tl = this.trackTimeline(gsap.timeline());
-    // 1. Anticipation dip
     tl.to(this.anim, {
       bodyY: this.restY + 7,
       bellyCompression: 1.08,
@@ -196,7 +168,6 @@ export class PullupBuu extends BaseCharacter {
       ease: 'power2.out',
     });
 
-    // 2. Pull up toward the bar
     tl.call(() => {
       this.fsm.setState('action', true);
       if (isAngry) {
@@ -212,9 +183,9 @@ export class PullupBuu extends BaseCharacter {
       ease: 'power2.out',
     });
 
-    // 3. Peak hold & count rep
     tl.call(() => {
       this.incrementRep();
+      this.ctx.onKineticPulse?.('pullup', 0.7 + effort * 0.5, 'normal');
       this.bellyCtrl.impulse(2.6);
       this.antennaCtrl.impulse(5.5);
     });
@@ -224,7 +195,6 @@ export class PullupBuu extends BaseCharacter {
       ease: 'sine.inOut',
     });
 
-    // 4. Lower back down with natural follow-through
     tl.call(() => {
       this.fsm.setState('recovery', true);
     });
@@ -251,6 +221,7 @@ export class PullupBuu extends BaseCharacter {
   private playExhaustedRefusal(): void {
     this.fsm.setState('exhausted', true);
     this.expressions.set('exhausted');
+    this.ctx.onKineticPulse?.('pullup', 1.2, 'exhausted');
     const g = this.root.getGlobalPosition();
     this.ctx.particles.emitAnger(g.x + 36 * this.root.scale.x, g.y - 84 * this.root.scale.y);
     this.ctx.particles.emitSweat(g.x, g.y - 55, 4);
@@ -262,7 +233,6 @@ export class PullupBuu extends BaseCharacter {
       duration: 0.2,
       ease: 'power2.out',
     });
-    // Comedic head-shake refusal
     tl.to(this.anim, {
       torsoTilt: -0.1,
       duration: 0.1,
@@ -271,7 +241,6 @@ export class PullupBuu extends BaseCharacter {
       ease: 'sine.inOut',
     });
     tl.call(() => {
-      // Unexpected determination burst!
       this.expressions.set('shout');
       this.bellyCtrl.impulse(3.2);
       this.ctx.particles.emitSparkles(g.x, g.y - 60, 4);
@@ -302,7 +271,6 @@ export class PullupBuu extends BaseCharacter {
 
     this.intensity = Math.min(1, this.exhaustion);
 
-    // Idle pendulum sway & breathing
     const idleSwayX = this.fsm.state === 'idle' ? Math.sin(this.time * 1.9) * 3.5 : 0;
     const idleBobY = this.fsm.state === 'idle' ? Math.sin(this.time * 2.4) * 2.2 : 0;
     const glanceX = Math.max(-5, Math.min(5, this.pointerLocalX * 0.025));
@@ -310,52 +278,37 @@ export class PullupBuu extends BaseCharacter {
     this.buuBody.position.set(this.anim.bodyX + idleSwayX, this.anim.bodyY + idleBobY);
     this.buuBody.rotation = this.anim.torsoTilt + idleSwayX * 0.008;
 
-    // Independent leg dangle
     this.leftLeg.rotation = -0.12 + Math.sin(this.time * 2.3) * 0.12 + this.anim.legSwing;
     this.rightLeg.rotation = 0.22 + Math.sin(this.time * 2.3 + 1.1) * 0.13 - this.anim.legSwing * 0.85;
 
-    // Belly jiggle
     const jiggle = this.bellyCtrl.update(dt, this.anim.bellyCompression);
     this.torsoSprite.scale.set(0.37 * jiggle.scaleX, 0.37 * jiggle.scaleY);
 
-    // Head subtle pointer glance + antenna inertia
     this.headContainer.x = glanceX * 0.6;
     const headWorldY = this.buuBody.y + this.headContainer.y;
-    const antRot = this.antennaCtrl.update(
+    this.antennaSprite.rotation = this.antennaCtrl.update(
       dt,
       this.buuBody.x + this.headContainer.x,
       headWorldY,
       this.time,
       this.intensity,
     );
-    this.antennaSprite.rotation = antRot;
 
     this.updateArmIK();
   }
 
   private updateArmIK(): void {
-    const leftShoulder = {
-      x: this.buuBody.x - 32,
-      y: this.buuBody.y - 22,
-    };
-    const rightShoulder = {
-      x: this.buuBody.x + 32,
-      y: this.buuBody.y - 22,
-    };
+    const leftShoulder = { x: this.buuBody.x - 35, y: this.buuBody.y - 20 };
+    const rightShoulder = { x: this.buuBody.x + 35, y: this.buuBody.y - 20 };
+    const wristL = { x: this.handLeftX, y: this.barY + 6 };
+    const wristR = { x: this.handRightX, y: this.barY + 6 };
 
-    const len = 34;
-    const ikL = solveTwoBoneIK(leftShoulder, { x: this.handLeftX, y: this.barY + 2 }, len, len, 1);
-    const ikR = solveTwoBoneIK(rightShoulder, { x: this.handRightX, y: this.barY + 2 }, len, len, -1);
+    const len = 46;
+    const ikL = solveTwoBoneIK(leftShoulder, wristL, len, len, -1);
+    const ikR = solveTwoBoneIK(rightShoulder, wristR, len, len, 1);
 
-    this.leftArm.upper.position.set(leftShoulder.x, leftShoulder.y);
-    this.leftArm.upper.rotation = ikL.upperAngle - Math.PI / 2;
-    this.leftArm.forearm.position.set(ikL.elbow.x, ikL.elbow.y);
-    this.leftArm.forearm.rotation = ikL.forearmAngle - Math.PI / 2;
-
-    this.rightArm.upper.position.set(rightShoulder.x, rightShoulder.y);
-    this.rightArm.upper.rotation = ikR.upperAngle - Math.PI / 2;
-    this.rightArm.forearm.position.set(ikR.elbow.x, ikR.elbow.y);
-    this.rightArm.forearm.rotation = ikR.forearmAngle - Math.PI / 2;
+    this.leftArmLimb.updatePose(leftShoulder, ikL.elbow, ikL.hand);
+    this.rightArmLimb.updatePose(rightShoulder, ikR.elbow, ikR.hand);
   }
 
   protected onReset(): void {

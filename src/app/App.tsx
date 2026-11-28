@@ -73,7 +73,7 @@ export const App: React.FC = () => {
             previewScene?.update(dt);
           },
         });
-        await pixi.init('#FFF8EF');
+        await pixi.init(isPreviewMode ? '#FFF8EF' : '#141418');
         if (cancelled) {
           pixi.destroy();
           return;

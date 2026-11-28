@@ -1,14 +1,14 @@
 import gsap from 'gsap';
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
-import type { AssetManager } from '../engine/assets/AssetManager';
+import type { SoundEngine } from '../audio/SoundEngine';
+import type { ParticleSystem } from '../effects/ParticleSystem';
 import {
   AntennaController,
   BellyJiggleController,
   ExpressionController,
 } from '../engine/animation/SecondaryMotion';
 import { AnimationStateMachine } from '../engine/animation/StateMachine';
-import type { ParticleSystem } from '../effects/ParticleSystem';
-import type { SoundEngine } from '../audio/SoundEngine';
+import type { AssetManager } from '../engine/assets/AssetManager';
 import type {
   AnimationState,
   ExpressionId,
@@ -21,6 +21,7 @@ export interface CharacterContext {
   particles: ParticleSystem;
   sound: SoundEngine;
   onRepComplete?: (station: StationId, totalStationReps: number) => void;
+  onKineticPulse?: (station: StationId, power: number, kind?: 'normal' | 'exhausted' | 'hold') => void;
 }
 
 export abstract class BaseCharacter {
@@ -29,8 +30,6 @@ export abstract class BaseCharacter {
   public readonly stageGroup = new Container();
   protected readonly bodyRig = new Container();
   protected readonly shadow = new Graphics();
-  protected readonly hoverRing = new Graphics();
-  protected readonly repBadge = new Container();
   protected readonly repText: Text;
 
   public readonly fsm = new AnimationStateMachine('idle');
@@ -49,8 +48,7 @@ export abstract class BaseCharacter {
   protected pointerLocalX = 0;
   protected pointerLocalY = 0;
   protected pointerOver = false;
-  protected idleLookPhase = 0;
-  protected zzzCooldown = 7 + Math.random() * 6;
+  protected zzzCooldown = 8 + Math.random() * 6;
 
   constructor(id: StationId, ctx: CharacterContext) {
     this.id = id;
@@ -59,40 +57,37 @@ export abstract class BaseCharacter {
     this.root.eventMode = 'static';
     this.root.cursor = 'pointer';
 
-    // Soft warm contact shadow under station
-    this.shadow.ellipse(0, 118, 128, 30).fill({ color: 0x292530, alpha: 0.1 });
+    // Subtle grounded contact shadow directly under character/base
+    this.shadow.ellipse(0, 114, 114, 18).fill({ color: 0x141418, alpha: 0.1 });
     this.root.addChild(this.shadow);
-
-    // Subtle hover/focus halo
-    this.hoverRing
-      .ellipse(0, 116, 138, 36)
-      .stroke({ color: 0xaa91df, width: 3, alpha: 0 });
-    this.root.addChild(this.hoverRing);
 
     this.root.addChild(this.stageGroup);
     this.stageGroup.addChild(this.bodyRig);
 
-    // Minimal environmental rep counter pill in corner of base
-    const pill = new Graphics();
-    pill.roundRect(-24, -12, 48, 24, 12).fill({ color: 0xfff8ef, alpha: 0.92 });
-    pill.roundRect(-24, -12, 48, 24, 12).stroke({ color: 0x292530, width: 2.2, alpha: 0.75 });
-    this.repBadge.addChild(pill);
+    // Deadpan tracked-out monospace counter (positioned cleanly by GymScene in tile corner)
     this.repText = new Text({
-      text: '0',
+      text: '00',
       style: {
-        fontFamily: 'Fredoka, M PLUS Rounded 1c, sans-serif',
+        fontFamily: 'Space Grotesk, monospace, sans-serif',
         fontSize: 13,
         fontWeight: '700',
         fill: '#292530',
+        letterSpacing: 3,
       },
     });
-    this.repText.anchor.set(0.5);
-    this.repBadge.addChild(this.repText);
-    this.repBadge.position.set(105, 110);
-    this.repBadge.visible = false;
-    this.root.addChild(this.repBadge);
+    this.repText.alpha = 0.55;
+    this.repText.anchor.set(1, 1);
+    this.repText.visible = false;
 
     this.setupBasePointerEvents();
+  }
+
+  public get counterText(): Text {
+    return this.repText;
+  }
+
+  public getIntensity(): number {
+    return this.intensity;
   }
 
   protected createExpressionController(sprite: Sprite): ExpressionController {
@@ -124,11 +119,9 @@ export abstract class BaseCharacter {
   private setupBasePointerEvents(): void {
     this.root.on('pointerover', () => {
       this.pointerOver = true;
-      this.hoverRing.alpha = 0.45;
     });
     this.root.on('pointerout', () => {
       this.pointerOver = false;
-      this.hoverRing.alpha = 0;
     });
   }
 
@@ -144,13 +137,8 @@ export abstract class BaseCharacter {
 
   protected incrementRep(): void {
     this.reps += 1;
-    this.repText.text = String(this.reps);
-    this.repBadge.visible = true;
-    gsap.fromTo(
-      this.repBadge.scale,
-      { x: 1.28, y: 1.28 },
-      { x: 1, y: 1, duration: 0.28, ease: 'back.out(2)' },
-    );
+    this.repText.text = String(this.reps).padStart(2, '0');
+    this.repText.visible = true;
     this.ctx.onRepComplete?.(this.id, this.reps);
   }
 
@@ -190,16 +178,15 @@ export abstract class BaseCharacter {
     this.time += step;
     this.fsm.update(step);
 
-    // Gentle sleepy Zzz when completely idle for a while
     if (this.fsm.state === 'idle' && this.intensity < 0.08 && !this.pointerOver) {
       this.zzzCooldown -= step;
       if (this.zzzCooldown <= 0) {
-        this.zzzCooldown = 11 + Math.random() * 8;
+        this.zzzCooldown = 12 + Math.random() * 8;
         const g = this.root.getGlobalPosition();
         this.ctx.particles.emitZzz(g.x + 34 * this.root.scale.x, g.y - 86 * this.root.scale.y);
       }
     } else {
-      this.zzzCooldown = 6 + Math.random() * 5;
+      this.zzzCooldown = 7 + Math.random() * 5;
     }
 
     this.onUpdate(step);
@@ -219,8 +206,8 @@ export abstract class BaseCharacter {
     this.reps = 0;
     this.exhaustion = 0;
     this.intensity = 0;
-    this.repText.text = '0';
-    this.repBadge.visible = false;
+    this.repText.text = '00';
+    this.repText.visible = false;
     this.fsm.setState('idle', true);
     this.expressions.reset();
     this.antennaCtrl.reset();
@@ -251,6 +238,7 @@ export abstract class BaseCharacter {
 
   public destroy(): void {
     this.killTimelines();
+    this.repText.destroy();
     this.root.destroy({ children: true });
   }
 }

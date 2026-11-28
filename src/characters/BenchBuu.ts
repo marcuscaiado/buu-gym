@@ -1,14 +1,9 @@
 import gsap from 'gsap';
 import { Container, Graphics, Sprite } from 'pixi.js';
+import { CartoonLimb } from '../engine/animation/CartoonLimb';
 import { solveTwoBoneIK } from '../engine/animation/JointConstraint';
 import { Spring1D } from '../engine/physics/Spring';
 import { BaseCharacter, type CharacterContext } from './BaseCharacter';
-
-interface ArmRig {
-  upper: Sprite;
-  forearm: Sprite;
-  glove: Sprite;
-}
 
 export class BenchBuu extends BaseCharacter {
   private readonly headContainer = new Container();
@@ -18,8 +13,11 @@ export class BenchBuu extends BaseCharacter {
   private readonly leftBoot: Sprite;
   private readonly rightBoot: Sprite;
   private readonly barbellContainer = new Container();
-  private readonly leftArm: ArmRig;
-  private readonly rightArm: ArmRig;
+
+  private readonly leftArmLimb = new CartoonLimb({ outerWidth: 24, innerWidth: 15 });
+  private readonly rightArmLimb = new CartoonLimb({ outerWidth: 24, innerWidth: 15 });
+  private readonly leftGlove: Sprite;
+  private readonly rightGlove: Sprite;
 
   private readonly barSpring = new Spring1D(0, {
     stiffness: 170,
@@ -41,14 +39,12 @@ export class BenchBuu extends BaseCharacter {
     super('bench', ctx);
     const { assets } = ctx;
 
-    // 1. Stationary white exercise bench
     const bench = new Sprite(assets.get('bench_pad'));
     bench.anchor.set(0.5);
     bench.scale.set(0.62);
     bench.position.set(0, 12);
     this.stageGroup.addChild(bench);
 
-    // 2. Head resting on top of bench
     this.headContainer.position.set(0, -68);
     this.stageGroup.addChild(this.headContainer);
 
@@ -71,14 +67,12 @@ export class BenchBuu extends BaseCharacter {
     this.headContainer.addChild(this.faceSprite);
     this.expressions = this.createExpressionController(this.faceSprite);
 
-    // 3. Lying-down Buu body + trousers
     this.bodySprite = new Sprite(assets.get('bench_body'));
     this.bodySprite.anchor.set(0.5);
     this.bodySprite.scale.set(0.54);
     this.bodySprite.position.set(0, 14);
     this.stageGroup.addChild(this.bodySprite);
 
-    // Visible yellow boot soles sticking up toward viewer
     this.leftBoot = new Sprite(assets.get('boot_sole'));
     this.leftBoot.anchor.set(0.5, 0.7);
     this.leftBoot.scale.set(0.42);
@@ -93,58 +87,45 @@ export class BenchBuu extends BaseCharacter {
     this.rightBoot.rotation = 0.18;
     this.stageGroup.addChild(this.rightBoot);
 
-    // 4. IK Arms connecting shoulders to barbell
-    const makeArm = (): ArmRig => {
-      const upper = new Sprite(assets.get('arm_upper'));
-      upper.anchor.set(0.5, 0.18);
-      upper.scale.set(0.31);
+    // Seamless IK arms behind barbell
+    this.stageGroup.addChild(this.leftArmLimb, this.rightArmLimb);
 
-      const forearm = new Sprite(assets.get('arm_forearm'));
-      forearm.anchor.set(0.5, 0.18);
-      forearm.scale.set(0.31);
-
-      const glove = new Sprite(assets.get('glove_grip'));
-      glove.anchor.set(0.5, 0.55);
-      glove.scale.set(0.24);
-
-      this.stageGroup.addChild(upper, forearm);
-      return { upper, forearm, glove };
-    };
-    this.leftArm = makeArm();
-    this.rightArm = makeArm();
-
-    // 5. Unified Barbell Container (single coherent object, plates never detach)
+    // Unified Barbell Container
     this.barbellContainer.position.set(0, this.restBarY);
     this.stageGroup.addChild(this.barbellContainer);
 
     const bar = new Graphics();
     bar
-      .roundRect(-108, -6, 216, 12, 6)
+      .roundRect(-96, -6, 192, 12, 6)
       .fill({ color: 0xd8dce6 })
       .stroke({ color: 0x292530, width: 4 });
-    bar.roundRect(-98, -3, 196, 3.5, 2).fill({ color: 0xffffff, alpha: 0.75 });
+    bar.roundRect(-86, -3, 172, 3.5, 2).fill({ color: 0xffffff, alpha: 0.75 });
     this.barbellContainer.addChild(bar);
 
     const leftPlates = new Sprite(assets.get('weight_plate_stack'));
     leftPlates.anchor.set(0.95, 0.5);
-    leftPlates.scale.set(0.56);
-    leftPlates.position.set(-78, 0);
+    leftPlates.scale.set(0.52);
+    leftPlates.position.set(-68, 0);
     this.barbellContainer.addChild(leftPlates);
 
     const rightPlates = new Sprite(assets.get('weight_plate_stack'));
     rightPlates.anchor.set(0.95, 0.5);
-    rightPlates.scale.set(-0.56, 0.56);
-    rightPlates.position.set(78, 0);
+    rightPlates.scale.set(-0.52, 0.52);
+    rightPlates.position.set(68, 0);
     this.barbellContainer.addChild(rightPlates);
 
-    // Hands locked onto barbell inside barbellContainer
-    this.leftArm.glove.position.set(-this.gripX, 0);
-    this.leftArm.glove.scale.set(-0.23, 0.23);
-    this.rightArm.glove.position.set(this.gripX, 0);
-    this.rightArm.glove.scale.set(0.23, 0.23);
-    this.barbellContainer.addChild(this.leftArm.glove, this.rightArm.glove);
+    this.leftGlove = new Sprite(assets.get('glove_grip'));
+    this.leftGlove.anchor.set(0.5, 0.55);
+    this.leftGlove.scale.set(-0.23, 0.23);
+    this.leftGlove.position.set(-this.gripX, 0);
 
-    this.updateArmIK(0, 0);
+    this.rightGlove = new Sprite(assets.get('glove_grip'));
+    this.rightGlove.anchor.set(0.5, 0.55);
+    this.rightGlove.scale.set(0.23, 0.23);
+    this.rightGlove.position.set(this.gripX, 0);
+
+    this.barbellContainer.addChild(this.leftGlove, this.rightGlove);
+    this.updateArmIK(0, this.restBarY, 0);
   }
 
   public override handlePointerDown(): void {
@@ -168,7 +149,6 @@ export class BenchBuu extends BaseCharacter {
   }
 
   public triggerPrimaryAction(): void {
-    // Discrete tap / keyboard quick press does a full press-and-release rep
     if (this.fsm.state === 'exhausted') return;
     this.handlePointerDown();
     const tl = this.trackTimeline(gsap.timeline());
@@ -182,6 +162,7 @@ export class BenchBuu extends BaseCharacter {
     this.barSpring.target = 0;
     this.fsm.setState('exhausted', true);
     this.expressions.set('exhausted');
+    this.ctx.onKineticPulse?.('bench', 1.1, 'exhausted');
     const g = this.root.getGlobalPosition();
     this.ctx.particles.emitSweat(g.x, g.y - 68, 3);
 
@@ -209,6 +190,7 @@ export class BenchBuu extends BaseCharacter {
       if (this.barSpring.value > 0.88 && !this.reachedPeakThisRep) {
         this.reachedPeakThisRep = true;
         this.incrementRep();
+        this.ctx.onKineticPulse?.('bench', 0.9, 'normal');
         this.bellyCtrl.impulse(2.2);
         const g = this.root.getGlobalPosition();
         this.ctx.particles.emitSparkles(g.x, g.y - 72 * this.root.scale.y, 4);
@@ -236,7 +218,6 @@ export class BenchBuu extends BaseCharacter {
 
     const lift = this.barSpring.update(dt);
 
-    // Tremor under heavy load
     const shakeAmp = this.isHolding ? 0.8 + Math.min(2.6, this.holdDuration * 1.4) : 0.25;
     const shakeX = Math.sin(this.time * 42) * shakeAmp;
     const shakeY = Math.cos(this.time * 37) * shakeAmp * 0.5;
@@ -246,17 +227,14 @@ export class BenchBuu extends BaseCharacter {
     this.barbellContainer.position.set(shakeX, barY);
     this.barbellContainer.rotation = wobbleRot;
 
-    // Gentle belly breathing + effort compression
     const breathe = Math.sin(this.time * 2.4) * 0.025;
     const jiggle = this.bellyCtrl.update(dt, 1 + breathe - lift * 0.05);
     this.bodySprite.scale.set(0.54 * jiggle.scaleX, 0.54 * jiggle.scaleY);
 
-    // Boots wiggle when straining
     const kick = this.isHolding ? Math.sin(this.time * 14) * 0.14 : Math.sin(this.time * 2.1) * 0.04;
     this.leftBoot.rotation = -0.18 + kick;
     this.rightBoot.rotation = 0.18 - kick;
 
-    // Antenna reaction
     this.antennaSprite.rotation =
       0.35 + this.antennaCtrl.update(dt, shakeX, barY, this.time, 0.1 + this.intensity * 0.7);
 
@@ -267,31 +245,17 @@ export class BenchBuu extends BaseCharacter {
     const cos = Math.cos(barRot);
     const sin = Math.sin(barRot);
 
-    const handL = {
-      x: barX - this.gripX * cos,
-      y: barY - this.gripX * sin,
-    };
-    const handR = {
-      x: barX + this.gripX * cos,
-      y: barY + this.gripX * sin,
-    };
-
+    const handL = { x: barX - this.gripX * cos, y: barY - this.gripX * sin + 4 };
+    const handR = { x: barX + this.gripX * cos, y: barY + this.gripX * sin + 4 };
     const shoulderL = { x: -42, y: -22 };
     const shoulderR = { x: 42, y: -22 };
 
-    const len = 30;
+    const len = 34;
     const ikL = solveTwoBoneIK(shoulderL, handL, len, len, 1);
     const ikR = solveTwoBoneIK(shoulderR, handR, len, len, -1);
 
-    this.leftArm.upper.position.set(shoulderL.x, shoulderL.y);
-    this.leftArm.upper.rotation = ikL.upperAngle - Math.PI / 2;
-    this.leftArm.forearm.position.set(ikL.elbow.x, ikL.elbow.y);
-    this.leftArm.forearm.rotation = ikL.forearmAngle - Math.PI / 2;
-
-    this.rightArm.upper.position.set(shoulderR.x, shoulderR.y);
-    this.rightArm.upper.rotation = ikR.upperAngle - Math.PI / 2;
-    this.rightArm.forearm.position.set(ikR.elbow.x, ikR.elbow.y);
-    this.rightArm.forearm.rotation = ikR.forearmAngle - Math.PI / 2;
+    this.leftArmLimb.updatePose(shoulderL, ikL.elbow, ikL.hand);
+    this.rightArmLimb.updatePose(shoulderR, ikR.elbow, ikR.hand);
   }
 
   protected onReset(): void {
