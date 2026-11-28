@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 130" width="420" height="130">
+  <!-- Sleek dark charcoal rounded rectangular base -->
+  <path d="M 46 22 L 374 22 C 392 22, 404 34, 406 54 L 408 86 C 408 104, 394 114, 374 114 L 46 114 C 26 114, 12 104, 12 86 L 14 54 C 16 34, 28 22, 46 22 Z" fill="#292530" stroke="#18151D" stroke-width="5"/>
+  <!-- Top face bevel -->
+  <path d="M 48 26 L 372 26 C 387 26, 397 35, 398 50 L 398 76 C 398 90, 386 98, 370 98 L 50 98 C 34 98, 22 90, 22 76 L 22 50 C 23 35, 33 26, 48 26 Z" fill="#363140"/>
+  <!-- Subtle embossed Majin M -->
+  <path d="M 164 82 L 180 42 L 210 70 L 240 42 L 256 82" fill="none" stroke="#221E29" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 164 80 L 180 40 L 210 68 L 240 40 L 256 80" fill="none" stroke="#4A4457" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

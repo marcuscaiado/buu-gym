@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" width="200" height="120">
+  <!-- Droopy tired brows -->
+  <path d="M 50 32 C 62 30, 74 26, 82 20" fill="none" stroke="#292530" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M 150 32 C 138 30, 126 26, 118 20" fill="none" stroke="#292530" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- Dizzy spiral eyes -->
+  <path d="M 66 48 C 66 44, 72 44, 72 49 C 72 56, 58 56, 58 47 C 58 37, 78 37, 78 49" fill="none" stroke="#292530" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M 134 48 C 134 44, 128 44, 128 49 C 128 56, 142 56, 142 47 C 142 37, 122 37, 122 49" fill="none" stroke="#292530" stroke-width="4.2" stroke-linecap="round"/>
+  <!-- Wavy panting mouth + pink tongue -->
+  <path d="M 80 78 C 90 73, 110 73, 120 78 C 120 90, 110 95, 100 95 C 90 95, 80 90, 80 78 Z" fill="#9E2A4B" stroke="#292530" stroke-width="4.8"/>
+  <path d="M 92 88 C 94 106, 110 108, 112 88 Z" fill="#FF85AB" stroke="#292530" stroke-width="4"/>
+</svg>

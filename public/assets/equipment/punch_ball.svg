@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <!-- Glossy purple reflex punching ball -->
+  <circle cx="80" cy="80" r="68" fill="#8265C0" stroke="#292530" stroke-width="6.5"/>
+  <!-- Lower cel shadow crescent -->
+  <path d="M 22 96 C 40 134, 120 134, 138 96 C 128 130, 106 146, 80 146 C 54 146, 32 130, 22 96 Z" fill="#5D4494" opacity="0.65"/>
+  <!-- Top soft lavender rim -->
+  <ellipse cx="64" cy="48" rx="34" ry="20" transform="rotate(-24 64 48)" fill="#AA91DF" opacity="0.72"/>
+  <!-- Specular highlight -->
+  <ellipse cx="52" cy="42" rx="14" ry="8" transform="rotate(-28 52 42)" fill="#EFEAFF" opacity="0.88"/>
+</svg>

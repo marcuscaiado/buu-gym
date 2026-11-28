@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 220" width="260" height="220">
+  <!-- Ears -->
+  <path d="M 35 112 C 16 106, 12 132, 27 142 C 34 146, 42 142, 46 135 Z" fill="#F39AB7" stroke="#292530" stroke-width="6.5" stroke-linejoin="round"/>
+  <path d="M 225 112 C 244 106, 248 132, 233 142 C 226 146, 218 142, 214 135 Z" fill="#F39AB7" stroke="#292530" stroke-width="6.5" stroke-linejoin="round"/>
+  <path d="M 27 120 C 23 124, 24 132, 31 134" fill="none" stroke="#D96891" stroke-width="4" stroke-linecap="round"/>
+  <path d="M 233 120 C 237 124, 236 132, 229 134" fill="none" stroke="#D96891" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Main Chubby Head -->
+  <path d="M 130 34 C 176 34, 214 66, 221 108 C 228 144, 217 186, 178 197 C 154 203, 106 203, 82 197 C 43 186, 32 144, 39 108 C 46 66, 84 34, 130 34 Z" fill="#F39AB7" stroke="#292530" stroke-width="7" stroke-linejoin="round"/>
+
+  <!-- Cel-shading bottom & cheek shadow -->
+  <path d="M 48 145 C 62 184, 98 195, 130 195 C 168 195, 200 183, 213 144 C 194 172, 164 182, 130 182 C 96 182, 66 172, 48 145 Z" fill="#D96891" opacity="0.55"/>
+
+  <!-- Soft vinyl highlights -->
+  <ellipse cx="94" cy="68" rx="20" ry="9" transform="rotate(-18 94 68)" fill="#FFD3E2" opacity="0.72"/>
+  <ellipse cx="182" cy="146" rx="14" ry="8" transform="rotate(-12 182 146)" fill="#FFD3E2" opacity="0.45"/>
+
+  <!-- Iconic Majin head pores -->
+  <circle cx="88" cy="72" r="2.6" fill="#9E3F64"/>
+  <circle cx="97" cy="84" r="2.2" fill="#9E3F64"/>
+  <circle cx="172" cy="72" r="2.6" fill="#9E3F64"/>
+  <circle cx="163" cy="84" r="2.2" fill="#9E3F64"/>
+  <circle cx="130" cy="54" r="2.2" fill="#9E3F64"/>
+</svg>

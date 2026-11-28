@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 140" width="110" height="140">
+  <!-- Black cuff rim underneath -->
+  <ellipse cx="55" cy="94" rx="34" ry="26" fill="#292530"/>
+  <!-- Yellow pointed Majin boot sole viewed from above/toe-upward -->
+  <path d="M 22 92 C 18 54, 34 16, 55 12 C 76 16, 92 54, 88 92 C 86 116, 72 128, 55 128 C 38 128, 24 116, 22 92 Z" fill="#FFD44F" stroke="#292530" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Sole shading & highlight -->
+  <path d="M 27 88 C 34 114, 76 114, 83 88 C 80 112, 68 122, 55 122 C 42 122, 30 112, 27 88 Z" fill="#E3AA1B" opacity="0.6"/>
+  <ellipse cx="46" cy="46" rx="10" ry="18" transform="rotate(-12 46 46)" fill="#FFF2A6" opacity="0.72"/>
+</svg>

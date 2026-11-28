@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" width="200" height="120">
+  <!-- Fierce angled brows -->
+  <path d="M 52 22 L 86 35" fill="none" stroke="#292530" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M 148 22 L 114 35" fill="none" stroke="#292530" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M 92 22 L 95 32 M 108 22 L 105 32" fill="none" stroke="#292530" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Tight squeezed eyes -->
+  <path d="M 50 40 L 79 47 L 52 54" fill="none" stroke="#292530" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 150 40 L 121 47 L 148 54" fill="none" stroke="#292530" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Wide shouting mouth (matches Boxing figurine!) -->
+  <path d="M 84 72 C 84 62, 116 62, 116 72 C 118 92, 112 104, 100 104 C 88 104, 82 92, 84 72 Z" fill="#9E2A4B" stroke="#292530" stroke-width="5"/>
+  <path d="M 90 92 C 95 86, 105 86, 110 92 C 107 100, 93 100, 90 92 Z" fill="#F26C8A"/>
+  <path d="M 90 67 L 110 67" stroke="#FFFDF9" stroke-width="5" stroke-linecap="round"/>
+</svg>
