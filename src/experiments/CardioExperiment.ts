@@ -33,6 +33,8 @@ export class CardioExperiment extends BaseExperiment {
   private prevStepSin = 0;
   private highIntensityDuration = 0;
   private stepRepAccum = 0;
+  private voiceZone: 'cardio.running' | 'cardio.overdrive' | null = null;
+  private voiceTimer = 0;
 
   constructor(ctx: ExperimentContext) {
     super('cardio', ctx);
@@ -180,9 +182,27 @@ export class CardioExperiment extends BaseExperiment {
     this.bellyCtrl.impulse(1.8);
     this.emitRhythmRing(0, 0, 290, 0.65, 3.5);
     this.ctx.sound.playCardioStep(this.intensity);
+    this.ctx.voice.say('cardio.boost');
+  }
+
+  /** Say `event` on entering a speed zone, then every `every` seconds while staying in it. */
+  private tickVoice(event: 'cardio.running' | 'cardio.overdrive', every: number, dt: number): void {
+    if (this.voiceZone !== event) {
+      this.voiceZone = event;
+      this.voiceTimer = 0;
+      this.ctx.voice.say(event);
+      return;
+    }
+    this.voiceTimer += dt;
+    if (this.voiceTimer >= every) {
+      this.voiceTimer = 0;
+      this.ctx.voice.say(event);
+    }
   }
 
   private triggerExhaustionSlump(): void {
+    this.ctx.voice.say('cardio.stumble');
+    this.voiceZone = null;
     this.fsm.setState('exhausted', true);
     this.expressions.set('exhausted');
     this.highIntensityDuration = 0;
@@ -193,6 +213,7 @@ export class CardioExperiment extends BaseExperiment {
     tl.to(this.buuRunner, { y: 0, duration: 0.42, yoyo: true, repeat: 2, ease: 'sine.inOut' });
     tl.call(() => {
       this.velocityTracker.reset();
+      this.ctx.voice.say('cardio.recover');
       this.fsm.setState('idle', true);
       this.expressions.set('idle');
       this.buuRunner.y = -4;
@@ -228,10 +249,13 @@ export class CardioExperiment extends BaseExperiment {
       if (this.intensity > 0.52) {
         this.expressions.set('desperate');
         this.fsm.setState('effort', true);
+        this.tickVoice('cardio.overdrive', 3, dt);
       } else if (this.intensity > 0.16) {
         this.expressions.set('effort');
         this.fsm.setState('action', true);
+        this.tickVoice('cardio.running', 5, dt);
       } else {
+        this.voiceZone = null;
         this.expressions.set('idle');
         if (this.fsm.state !== 'idle') this.fsm.setState('idle', true);
       }

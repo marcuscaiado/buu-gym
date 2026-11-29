@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SoundEngine } from '../audio/SoundEngine';
+import { VoicePlayer } from '../audio/VoicePlayer';
 import { CollectionView } from '../components/CollectionView';
 import { ExperimentView } from '../components/ExperimentView';
 import { getToyById, PLAYABLE_TOY_IDS, type ToyDescriptor } from '../data/toys';
@@ -33,6 +34,11 @@ export const App: React.FC = () => {
   if (!soundRef.current) {
     soundRef.current = new SoundEngine();
   }
+  const voiceRef = useRef<VoicePlayer | null>(null);
+  if (!voiceRef.current) {
+    voiceRef.current = new VoicePlayer(soundRef.current);
+  }
+  const [openedBySurprise, setOpenedBySurprise] = useState(false);
   const curtainRef = useRef<HTMLDivElement | null>(null);
   const previewHostRef = useRef<HTMLDivElement | null>(null);
   const fadeCurtainOutRef = useRef<(() => void) | null>(null);
@@ -54,6 +60,7 @@ export const App: React.FC = () => {
     // Warm up PixiJS texture cache in the background while viewing Collection
     void sharedAssets.loadAll();
     return () => {
+      voiceRef.current?.destroy();
       soundRef.current?.destroy();
     };
   }, []);
@@ -144,18 +151,21 @@ export const App: React.FC = () => {
           ? PLAYABLE_TOY_IDS[Math.floor(Math.random() * PLAYABLE_TOY_IDS.length)]
           : toy.id;
       const resolved = getToyById(chosenId);
+      setOpenedBySurprise(toy.id === 'random');
       navigateWithCurtain(toyHash(chosenId), resolved?.stageColor ?? toy.stageColor, chosenId);
     },
     [navigateWithCurtain],
   );
 
   const handleBack = useCallback(() => {
+    voiceRef.current?.say('toy.leave');
     navigateWithCurtain(COLLECTION_HASH, darkMode ? '#13161A' : '#F7F5F0', null);
   }, [darkMode, navigateWithCurtain]);
 
   const handleToggleSound = useCallback(() => {
     const next = soundRef.current?.toggle() ?? false;
     setSoundEnabled(next);
+    if (next) voiceRef.current?.say('toy.enter');
   }, []);
 
   const handleExperimentReady = useCallback(() => {
@@ -173,6 +183,8 @@ export const App: React.FC = () => {
         <ExperimentView
           toyId={activeToy}
           sound={soundRef.current}
+          voice={voiceRef.current}
+          surprise={openedBySurprise}
           soundEnabled={soundEnabled}
           reducedMotion={reducedMotion}
           onToggleSound={handleToggleSound}

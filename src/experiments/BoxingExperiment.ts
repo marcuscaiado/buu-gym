@@ -154,6 +154,7 @@ export class BoxingExperiment extends BaseExperiment {
     const isHaymaker = this.comboCount % 5 === 0;
     this.fsm.setState('anticipation', true);
     this.expressions.set(isHaymaker ? 'shout' : 'effort');
+    if (isHaymaker) this.ctx.voice.say('boxing.haymaker');
     this.bellyCtrl.impulse(-2.0);
     this.antennaCtrl.impulse(-5.5);
 
@@ -197,6 +198,7 @@ export class BoxingExperiment extends BaseExperiment {
       this.bellyCtrl.impulse(2.8);
       this.antennaCtrl.impulse(8.0);
       this.ctx.sound.playPunch(power);
+      if (!isHaymaker) this.ctx.voice.say('boxing.punch');
 
       this.emitRhythmRing(16, -6, isHaymaker ? 350 : 280, 0.74, isHaymaker ? 5.5 : 4);
       if (isHaymaker) {
@@ -222,6 +224,7 @@ export class BoxingExperiment extends BaseExperiment {
       if (isHaymaker) {
         this.expressions.set('celebrate');
         this.fsm.setState('celebration', true);
+        this.ctx.voice.say('boxing.celebrate');
         const celeb = this.trackTimeline(gsap.timeline());
         celeb.to(this.punchAnim, {
           bodyScaleX: 1.08,

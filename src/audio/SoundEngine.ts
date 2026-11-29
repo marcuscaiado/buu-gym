@@ -4,7 +4,9 @@
  */
 export class SoundEngine {
   private ctx: AudioContext | null = null;
+  private sfxBus: GainNode | null = null;
   private enabled = false;
+  private readonly enabledListeners = new Set<(enabled: boolean) => void>();
 
   public get isEnabled(): boolean {
     return this.enabled;
@@ -15,6 +17,36 @@ export class SoundEngine {
     if (next) {
       this.ensureContext();
     }
+    this.enabledListeners.forEach((fn) => fn(next));
+  }
+
+  /** Subscribe to mute/unmute. Returns an unsubscribe function. */
+  public onEnabledChange(fn: (enabled: boolean) => void): () => void {
+    this.enabledListeners.add(fn);
+    return () => this.enabledListeners.delete(fn);
+  }
+
+  /** Shared AudioContext (null while muted), so voice lines use the same clock and output. */
+  public getContext(): AudioContext | null {
+    return this.ensureContext();
+  }
+
+  /** Lower synth sfx while a voice line plays (1 = normal). */
+  public duckSfx(level: number, rampSeconds = 0.08): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxBus) return;
+    const g = this.sfxBus.gain;
+    g.cancelScheduledValues(ctx.currentTime);
+    g.setValueAtTime(g.value, ctx.currentTime);
+    g.linearRampToValueAtTime(level, ctx.currentTime + rampSeconds);
+  }
+
+  private sfxOut(ctx: AudioContext): AudioNode {
+    if (!this.sfxBus) {
+      this.sfxBus = ctx.createGain();
+      this.sfxBus.connect(ctx.destination);
+    }
+    return this.sfxBus;
   }
 
   public toggle(): boolean {
@@ -50,7 +82,7 @@ export class SoundEngine {
     osc.frequency.exponentialRampToValueAtTime(base * 1.65, now + 0.14);
     gain.gain.setValueAtTime(0.08, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(this.sfxOut(ctx));
     osc.start(now);
     osc.stop(now + 0.19);
   }
@@ -68,7 +100,7 @@ export class SoundEngine {
     thump.frequency.exponentialRampToValueAtTime(52, now + 0.13);
     thumpGain.gain.setValueAtTime(0.16, now);
     thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-    thump.connect(thumpGain).connect(ctx.destination);
+    thump.connect(thumpGain).connect(this.sfxOut(ctx));
     thump.start(now);
     thump.stop(now + 0.15);
 
@@ -81,7 +113,7 @@ export class SoundEngine {
     boing.frequency.exponentialRampToValueAtTime(290, now + 0.34);
     boingGain.gain.setValueAtTime(0.07, now + 0.03);
     boingGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-    boing.connect(boingGain).connect(ctx.destination);
+    boing.connect(boingGain).connect(this.sfxOut(ctx));
     boing.start(now + 0.03);
     boing.stop(now + 0.37);
   }
@@ -97,7 +129,7 @@ export class SoundEngine {
     osc.frequency.linearRampToValueAtTime(280, now + 0.18);
     gain.gain.setValueAtTime(0.07, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(this.sfxOut(ctx));
     osc.start(now);
     osc.stop(now + 0.21);
   }
@@ -113,7 +145,7 @@ export class SoundEngine {
     osc.frequency.exponentialRampToValueAtTime(75, now + 0.05);
     gain.gain.setValueAtTime(0.035 + intensity * 0.025, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(this.sfxOut(ctx));
     osc.start(now);
     osc.stop(now + 0.06);
   }
@@ -131,7 +163,7 @@ export class SoundEngine {
       osc.frequency.setValueAtTime(freq, t);
       gain.gain.setValueAtTime(0.07, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(this.sfxOut(ctx));
       osc.start(t);
       osc.stop(t + 0.23);
     });
@@ -149,7 +181,7 @@ export class SoundEngine {
     osc.frequency.exponentialRampToValueAtTime(720, now + 0.26);
     gain.gain.setValueAtTime(0.09, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(this.sfxOut(ctx));
     osc.start(now);
     osc.stop(now + 0.29);
   }
@@ -158,6 +190,7 @@ export class SoundEngine {
     if (this.ctx) {
       void this.ctx.close();
       this.ctx = null;
+      this.sfxBus = null;
     }
   }
 }
