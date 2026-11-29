@@ -1,25 +1,27 @@
 import { Assets, Texture } from 'pixi.js';
 
-export const ASSET_MANIFEST = {
-  head_base: '/assets/kawaii/head.svg',
-  antenna: '/assets/kawaii/antenna.svg',
-  face_idle: '/assets/kawaii/face_idle.svg',
-  face_effort: '/assets/kawaii/face_effort.svg',
-  face_desperate: '/assets/kawaii/face_desperate.svg',
-  face_shout: '/assets/kawaii/face_shout.svg',
-  face_celebrate: '/assets/kawaii/face_celebrate.svg',
-  face_exhausted: '/assets/kawaii/face_exhausted.svg',
+const BASE = import.meta.env.BASE_URL;
 
-  body_pants: '/assets/kawaii/body_pants.svg',
-  body_vest: '/assets/kawaii/body_vest.svg',
-  shoe: '/assets/kawaii/shoe.svg',
-  mitten: '/assets/kawaii/mitten.svg',
-  boxing_glove: '/assets/kawaii/boxing_glove.svg',
-  cape_wing: '/assets/kawaii/cape_wing.svg',
-  punch_ball: '/assets/kawaii/punch_ball.svg',
-  weight_plate: '/assets/kawaii/weight_plate.svg',
-  lollipop: '/assets/kawaii/lollipop.svg',
-  candy: '/assets/kawaii/candy.svg',
+export const ASSET_MANIFEST = {
+  head_base: `${BASE}assets/kawaii/head.svg`,
+  antenna: `${BASE}assets/kawaii/antenna.svg`,
+  face_idle: `${BASE}assets/kawaii/face_idle.svg`,
+  face_effort: `${BASE}assets/kawaii/face_effort.svg`,
+  face_desperate: `${BASE}assets/kawaii/face_desperate.svg`,
+  face_shout: `${BASE}assets/kawaii/face_shout.svg`,
+  face_celebrate: `${BASE}assets/kawaii/face_celebrate.svg`,
+  face_exhausted: `${BASE}assets/kawaii/face_exhausted.svg`,
+
+  body_pants: `${BASE}assets/kawaii/body_pants.svg`,
+  body_vest: `${BASE}assets/kawaii/body_vest.svg`,
+  shoe: `${BASE}assets/kawaii/shoe.svg`,
+  mitten: `${BASE}assets/kawaii/mitten.svg`,
+  boxing_glove: `${BASE}assets/kawaii/boxing_glove.svg`,
+  cape_wing: `${BASE}assets/kawaii/cape_wing.svg`,
+  punch_ball: `${BASE}assets/kawaii/punch_ball.svg`,
+  weight_plate: `${BASE}assets/kawaii/weight_plate.svg`,
+  lollipop: `${BASE}assets/kawaii/lollipop.svg`,
+  candy: `${BASE}assets/kawaii/candy.svg`,
 } as const;
 
 export type AssetKey = keyof typeof ASSET_MANIFEST;
