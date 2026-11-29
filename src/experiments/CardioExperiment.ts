@@ -13,15 +13,16 @@ export class CardioExperiment extends BaseExperiment {
   private readonly headContainer = new Container();
   private readonly antennaSprite: Sprite;
   private readonly faceSprite: Sprite;
-  private readonly torsoSprite: Sprite;
+  private readonly bodySprite: Sprite;
   private readonly capeLeft: Sprite;
   private readonly capeRight: Sprite;
-  private readonly leftLeg: Sprite;
-  private readonly rightLeg: Sprite;
-  private readonly leftArmLimb = new CartoonLimb({ outerWidth: 22, innerWidth: 14 });
-  private readonly rightArmLimb = new CartoonLimb({ outerWidth: 22, innerWidth: 14 });
-  private readonly leftGlove: Sprite;
-  private readonly rightGlove: Sprite;
+  private readonly leftShoe: Sprite;
+  private readonly rightShoe: Sprite;
+
+  private readonly leftArmLimb = new CartoonLimb({ outerWidth: 23, innerWidth: 15 });
+  private readonly rightArmLimb = new CartoonLimb({ outerWidth: 23, innerWidth: 15 });
+  private readonly leftMitten: Sprite;
+  private readonly rightMitten: Sprite;
 
   private readonly beltContainer = new Container();
   private readonly beltStripes: Graphics[] = [];
@@ -37,110 +38,126 @@ export class CardioExperiment extends BaseExperiment {
     super('cardio', ctx);
     const { assets } = ctx;
 
+    this.shadow.position.set(0, -4);
+    this.shadow.scale.set(1.05, 0.95);
+
     this.stageGroup.addChild(this.speedLines);
 
-    const beltBg = new Graphics();
-    beltBg.poly([-28, 42, 54, 34, 72, 102, -26, 112]).fill({ color: 0x281c2a });
-    this.stageGroup.addChild(beltBg);
+    // 1. Clean flat-kawaii treadmill deck (back half behind character)
+    const treadmillBack = new Graphics();
+    treadmillBack
+      .roundRect(-84, 52, 168, 48, 18)
+      .fill({ color: 0x3a2e3d })
+      .stroke({ color: 0x3a2e3d, width: 4 });
+    this.stageGroup.addChild(treadmillBack);
 
     const beltMask = new Graphics();
-    beltMask.poly([-28, 42, 54, 34, 72, 102, -26, 112]).fill({ color: 0xffffff });
+    beltMask.roundRect(-80, 56, 160, 40, 14).fill({ color: 0xffffff });
     this.stageGroup.addChild(beltMask);
     this.beltContainer.mask = beltMask;
     this.stageGroup.addChild(this.beltContainer);
 
     for (let i = 0; i < 6; i++) {
       const stripe = new Graphics();
-      stripe.roundRect(-30, -3, 60, 5, 2.5).fill({ color: 0xf2f0e8, alpha: 0.3 });
+      stripe.roundRect(-36, -3, 72, 6, 3).fill({ color: 0xfffdf9, alpha: 0.35 });
       this.beltContainer.addChild(stripe);
       this.beltStripes.push(stripe);
     }
 
-    this.buuRunner.position.set(-4, -26);
+    // 2. Buu Runner (feet grounded on belt)
+    this.buuRunner.position.set(0, -4);
     this.stageGroup.addChild(this.buuRunner);
 
-    this.capeLeft = new Sprite(assets.get('cape_left'));
-    this.capeLeft.anchor.set(0.92, 0.22);
-    this.capeLeft.scale.set(0.32);
-    this.capeLeft.position.set(-14, -20);
+    this.capeLeft = new Sprite(assets.get('cape_wing'));
+    this.capeLeft.anchor.set(0.9, 0.2);
+    this.capeLeft.scale.set(0.75);
+    this.capeLeft.position.set(-24, -18);
     this.buuRunner.addChild(this.capeLeft);
 
-    this.capeRight = new Sprite(assets.get('cape_right'));
-    this.capeRight.anchor.set(0.08, 0.22);
-    this.capeRight.scale.set(0.32);
-    this.capeRight.position.set(14, -20);
+    this.capeRight = new Sprite(assets.get('cape_wing'));
+    this.capeRight.anchor.set(0.9, 0.2);
+    this.capeRight.scale.set(-0.75, 0.75);
+    this.capeRight.position.set(24, -18);
     this.buuRunner.addChild(this.capeRight);
 
-    this.leftLeg = new Sprite(assets.get('leg_boot'));
-    this.leftLeg.anchor.set(0.5, 0.14);
-    this.leftLeg.scale.set(0.31);
-    this.leftLeg.position.set(-14, 30);
-    this.buuRunner.addChild(this.leftLeg);
+    this.leftShoe = new Sprite(assets.get('shoe'));
+    this.leftShoe.anchor.set(0.5);
+    this.leftShoe.scale.set(0.45);
+    this.leftShoe.position.set(-22, 68);
+    this.buuRunner.addChild(this.leftShoe);
 
-    this.rightLeg = new Sprite(assets.get('leg_boot'));
-    this.rightLeg.anchor.set(0.5, 0.14);
-    this.rightLeg.scale.set(0.31);
-    this.rightLeg.position.set(14, 30);
-    this.buuRunner.addChild(this.rightLeg);
+    this.rightShoe = new Sprite(assets.get('shoe'));
+    this.rightShoe.anchor.set(0.5);
+    this.rightShoe.scale.set(0.45);
+    this.rightShoe.position.set(22, 68);
+    this.buuRunner.addChild(this.rightShoe);
 
-    const trousers = new Sprite(assets.get('trousers'));
-    trousers.anchor.set(0.5, 0.3);
-    trousers.scale.set(0.33);
-    trousers.position.set(0, 18);
-    this.buuRunner.addChild(trousers);
+    this.bodySprite = new Sprite(assets.get('body_vest'));
+    this.bodySprite.anchor.set(0.5);
+    this.bodySprite.scale.set(0.6);
+    this.bodySprite.position.set(0, 12);
+    this.buuRunner.addChild(this.bodySprite);
 
-    this.torsoSprite = new Sprite(assets.get('torso_vest'));
-    this.torsoSprite.anchor.set(0.5);
-    this.torsoSprite.scale.set(0.36);
-    this.torsoSprite.position.set(0, -4);
-    this.buuRunner.addChild(this.torsoSprite);
-
-    const capeKnot = new Sprite(assets.get('cape_knot'));
-    capeKnot.anchor.set(0.5);
-    capeKnot.scale.set(0.34);
-    capeKnot.position.set(0, -23);
-    this.buuRunner.addChild(capeKnot);
-
-    this.headContainer.position.set(0, -44);
+    this.headContainer.position.set(0, -40);
     this.buuRunner.addChild(this.headContainer);
 
     this.antennaSprite = new Sprite(assets.get('antenna'));
-    this.antennaSprite.anchor.set(0.42, 0.92);
-    this.antennaSprite.scale.set(0.39);
-    this.antennaSprite.position.set(-2, -30);
+    this.antennaSprite.anchor.set(0.42, 0.9);
+    this.antennaSprite.scale.set(0.55);
+    this.antennaSprite.position.set(0, -34);
     this.headContainer.addChild(this.antennaSprite);
 
     const head = new Sprite(assets.get('head_base'));
     head.anchor.set(0.5);
-    head.scale.set(0.37);
+    head.scale.set(0.54);
     this.headContainer.addChild(head);
 
     this.faceSprite = new Sprite(assets.get('face_idle'));
     this.faceSprite.anchor.set(0.5);
-    this.faceSprite.scale.set(0.35);
+    this.faceSprite.scale.set(0.52);
     this.faceSprite.position.set(0, 4);
     this.headContainer.addChild(this.faceSprite);
     this.expressions = this.createExpressionController(this.faceSprite);
 
-    const treadmillFrame = new Sprite(assets.get('treadmill_frame'));
-    treadmillFrame.anchor.set(0.5);
-    treadmillFrame.scale.set(0.52);
-    treadmillFrame.position.set(10, 56);
-    this.stageGroup.addChild(treadmillFrame);
+    // 3. Clean white treadmill front console & rails + connected arms
+    const treadmillFront = new Graphics();
+    // Upright white posts
+    treadmillFront
+      .roundRect(-78, 12, 14, 72, 7)
+      .fill({ color: 0xfffdf9 })
+      .stroke({ color: 0x3a2e3d, width: 4.5 });
+    treadmillFront
+      .roundRect(64, 12, 14, 72, 7)
+      .fill({ color: 0xfffdf9 })
+      .stroke({ color: 0x3a2e3d, width: 4.5 });
+    // Front base bar
+    treadmillFront
+      .roundRect(-88, 76, 176, 26, 12)
+      .fill({ color: 0xfffdf9 })
+      .stroke({ color: 0x3a2e3d, width: 5 });
+    // Top handlebar + mini console
+    treadmillFront
+      .roundRect(-80, 10, 160, 13, 6.5)
+      .fill({ color: 0x3a2e3d });
+    treadmillFront
+      .roundRect(-24, 2, 48, 20, 6)
+      .fill({ color: 0xfffdf9 })
+      .stroke({ color: 0x3a2e3d, width: 4 });
+    this.stageGroup.addChild(treadmillFront);
 
     this.stageGroup.addChild(this.leftArmLimb, this.rightArmLimb);
 
-    this.leftGlove = new Sprite(assets.get('glove_grip'));
-    this.leftGlove.anchor.set(0.5);
-    this.leftGlove.scale.set(-0.21, 0.21);
-    this.leftGlove.position.set(-42, 12);
-    this.stageGroup.addChild(this.leftGlove);
+    this.leftMitten = new Sprite(assets.get('mitten'));
+    this.leftMitten.anchor.set(0.5);
+    this.leftMitten.scale.set(0.4);
+    this.leftMitten.position.set(-54, 14);
+    this.stageGroup.addChild(this.leftMitten);
 
-    this.rightGlove = new Sprite(assets.get('glove_grip'));
-    this.rightGlove.anchor.set(0.5);
-    this.rightGlove.scale.set(0.21, 0.21);
-    this.rightGlove.position.set(32, 18);
-    this.stageGroup.addChild(this.rightGlove);
+    this.rightMitten = new Sprite(assets.get('mitten'));
+    this.rightMitten.anchor.set(0.5);
+    this.rightMitten.scale.set(0.4);
+    this.rightMitten.position.set(54, 14);
+    this.stageGroup.addChild(this.rightMitten);
 
     this.updateArms();
   }
@@ -172,23 +189,23 @@ export class CardioExperiment extends BaseExperiment {
     this.emitRhythmRing(0, -10, 330, 0.85, 5);
 
     const tl = this.trackTimeline(gsap.timeline());
-    tl.to(this.buuRunner, { y: -12, duration: 0.25, ease: 'power2.out' });
-    tl.to(this.buuRunner, { y: -16, duration: 0.42, yoyo: true, repeat: 2, ease: 'sine.inOut' });
+    tl.to(this.buuRunner, { y: 4, duration: 0.25, ease: 'power2.out' });
+    tl.to(this.buuRunner, { y: 0, duration: 0.42, yoyo: true, repeat: 2, ease: 'sine.inOut' });
     tl.call(() => {
       this.velocityTracker.reset();
       this.fsm.setState('idle', true);
       this.expressions.set('idle');
-      this.buuRunner.y = -26;
+      this.buuRunner.y = -4;
     });
   }
 
   private updateArms(): void {
-    const shL = { x: this.buuRunner.x - 32, y: this.buuRunner.y - 10 };
-    const shR = { x: this.buuRunner.x + 32, y: this.buuRunner.y - 10 };
-    const wrL = { x: this.leftGlove.x + 2, y: this.leftGlove.y + 4 };
-    const wrR = { x: this.rightGlove.x - 2, y: this.rightGlove.y + 4 };
-    const elL = { x: (shL.x + wrL.x) * 0.5 - 8, y: (shL.y + wrL.y) * 0.5 + 4 };
-    const elR = { x: (shR.x + wrR.x) * 0.5 + 8, y: (shR.y + wrR.y) * 0.5 + 4 };
+    const shL = { x: this.buuRunner.x - 36, y: this.buuRunner.y - 4 };
+    const shR = { x: this.buuRunner.x + 36, y: this.buuRunner.y - 4 };
+    const wrL = { x: this.leftMitten.x, y: this.leftMitten.y };
+    const wrR = { x: this.rightMitten.x, y: this.rightMitten.y };
+    const elL = { x: (shL.x + wrL.x) * 0.5 - 6, y: (shL.y + wrL.y) * 0.5 + 4 };
+    const elR = { x: (shR.x + wrR.x) * 0.5 + 6, y: (shR.y + wrR.y) * 0.5 + 4 };
     this.leftArmLimb.updatePose(shL, elL, wrL);
     this.rightArmLimb.updatePose(shR, elR, wrR);
   }
@@ -222,14 +239,11 @@ export class CardioExperiment extends BaseExperiment {
 
     const runSpeed = this.fsm.state === 'exhausted' ? 1.5 : 7.5 + this.intensity * 20;
     this.runPhase += dt * runSpeed;
-    this.beltOffset = (this.beltOffset + dt * (55 + this.intensity * 260)) % 22;
+    this.beltOffset = (this.beltOffset + dt * (60 + this.intensity * 260)) % 22;
 
     for (let i = 0; i < this.beltStripes.length; i++) {
       const progress = ((i * 22 + this.beltOffset) % 132) / 132;
-      const sy = 38 + progress * 72;
-      const sx = 14 + progress * 8;
-      this.beltStripes[i].position.set(sx, sy);
-      this.beltStripes[i].scale.set(0.85 + progress * 0.35, 1);
+      this.beltStripes[i].position.set(0, 56 + progress * 44);
     }
 
     const s = Math.sin(this.runPhase);
@@ -245,45 +259,41 @@ export class CardioExperiment extends BaseExperiment {
     }
     this.prevStepSin = s;
 
-    this.leftLeg.position.y = 30 - Math.max(0, s) * (10 + this.intensity * 8);
-    this.leftLeg.rotation = s * (0.28 + this.intensity * 0.28);
-    this.rightLeg.position.y = 30 - Math.max(0, -s) * (10 + this.intensity * 8);
-    this.rightLeg.rotation = -s * (0.28 + this.intensity * 0.28);
+    this.leftShoe.position.y = 66 - Math.max(0, s) * (10 + this.intensity * 8);
+    this.leftShoe.rotation = s * (0.25 + this.intensity * 0.25);
+    this.rightShoe.position.y = 66 - Math.max(0, -s) * (10 + this.intensity * 8);
+    this.rightShoe.rotation = -s * (0.25 + this.intensity * 0.25);
 
     if (this.fsm.state !== 'exhausted') {
       this.buuRunner.position.set(
-        -4 + Math.sin(this.runPhase * 0.5) * (1.5 + this.intensity * 3),
-        -26 - bounce,
+        Math.sin(this.runPhase * 0.5) * (1.5 + this.intensity * 3),
+        -4 - bounce,
       );
-      this.buuRunner.rotation = this.intensity * 0.08;
+      this.buuRunner.rotation = this.intensity * 0.06;
     }
-    this.leftGlove.position.y = 12 - bounce * 0.16;
-    this.rightGlove.position.y = 18 - bounce * 0.16;
     this.updateArms();
 
     const jiggle = this.bellyCtrl.update(dt, 1 + Math.sin(this.runPhase * 2) * (0.03 + this.intensity * 0.08));
-    this.torsoSprite.scale.set(0.36 * jiggle.scaleX, 0.36 * jiggle.scaleY);
+    this.bodySprite.scale.set(0.6 * jiggle.scaleX, 0.6 * jiggle.scaleY);
 
     this.capeCtrl.update(dt, this.intensity, this.capeLeft, this.capeRight);
-    this.capeLeft.scale.x *= 0.32;
-    this.capeLeft.scale.y *= 0.32;
-    this.capeRight.scale.x *= 0.32;
-    this.capeRight.scale.y *= 0.32;
+    this.capeLeft.scale.x *= 0.75;
+    this.capeLeft.scale.y *= 0.75;
+    this.capeRight.scale.x *= -0.75;
+    this.capeRight.scale.y *= 0.75;
 
     this.antennaSprite.rotation = this.antennaCtrl.update(
       dt,
       this.buuRunner.x,
-      this.buuRunner.y - 44,
+      this.buuRunner.y - 40,
       this.time,
       0.2 + this.intensity * 0.9,
     );
 
-    // Crisp horizontal speed lines only when sprinting
     this.speedLines.clear();
     if (this.intensity > 0.32 && this.fsm.state !== 'exhausted') {
-      const count = 6;
-      for (let i = 0; i < count; i++) {
-        const ly = -90 + i * 36;
+      for (let i = 0; i < 6; i++) {
+        const ly = -80 + i * 34;
         const span = 440;
         const lx = 220 - ((this.time * (420 + this.intensity * 680) + i * 95) % span);
         this.speedLines
@@ -291,7 +301,7 @@ export class CardioExperiment extends BaseExperiment {
           .lineTo(lx - (38 + this.intensity * 45), ly)
           .stroke({
             color: 0xffffff,
-            width: 3,
+            width: 3.5,
             alpha: (this.intensity - 0.3) * 0.85,
             cap: 'round',
           });

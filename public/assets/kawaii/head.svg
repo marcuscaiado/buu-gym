@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 180" width="200" height="180">
+  <!-- Tiny cute kawaii side ears -->
+  <circle cx="34" cy="96" r="14" fill="#F38EB1" stroke="#3A2E3D" stroke-width="8"/>
+  <circle cx="166" cy="96" r="14" fill="#F38EB1" stroke="#3A2E3D" stroke-width="8"/>
+  <!-- Round chubby kawaii head -->
+  <path d="M 100 32 C 142 32, 168 60, 168 96 C 168 134, 142 154, 100 154 C 58 154, 32 134, 32 96 C 32 60, 58 32, 100 32 Z" fill="#F38EB1" stroke="#3A2E3D" stroke-width="8.5" stroke-linejoin="round"/>
+  <!-- Soft subtle cheek blush -->
+  <ellipse cx="58" cy="108" rx="11" ry="6" fill="#E3739B" opacity="0.5"/>
+  <ellipse cx="142" cy="108" rx="11" ry="6" fill="#E3739B" opacity="0.5"/>
+</svg>

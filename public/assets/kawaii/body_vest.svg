@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 210" width="220" height="210">
+  <!-- Unified puffy white trousers -->
+  <path d="M 38 112 C 26 144, 34 178, 58 186 C 74 190, 96 190, 110 186 C 124 190, 146 190, 162 186 C 186 178, 194 144, 182 112 Z" fill="#FFFDF9" stroke="#3A2E3D" stroke-width="8.5" stroke-linejoin="round"/>
+  <path d="M 110 148 L 110 184" fill="none" stroke="#3A2E3D" stroke-width="5.5" stroke-linecap="round"/>
+
+  <!-- Chubby pink torso & belly -->
+  <path d="M 110 18 C 160 18, 192 54, 190 98 C 188 128, 156 140, 110 140 C 64 140, 32 128, 30 98 C 28 54, 60 18, 110 18 Z" fill="#F38EB1" stroke="#3A2E3D" stroke-width="8.5" stroke-linejoin="round"/>
+
+  <!-- Cute open black vest with golden yellow trim (Cardio Buu) -->
+  <path d="M 64 26 C 46 38, 36 62, 34 88 C 52 94, 72 90, 82 76 C 90 64, 86 40, 82 22 Z" fill="#3A2E3D" stroke="#FFD154" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 156 26 C 174 38, 184 62, 186 88 C 168 94, 148 90, 138 76 C 130 64, 134 40, 138 22 Z" fill="#3A2E3D" stroke="#FFD154" stroke-width="5" stroke-linejoin="round"/>
+
+  <!-- Waist line & golden buckle -->
+  <path d="M 38 116 Q 110 134 182 116" fill="none" stroke="#3A2E3D" stroke-width="9" stroke-linecap="round"/>
+  <ellipse cx="110" cy="124" rx="18" ry="10" fill="#FFD154" stroke="#3A2E3D" stroke-width="5"/>
+</svg>

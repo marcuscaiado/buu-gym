@@ -9,32 +9,32 @@ export class PullupExperiment extends BaseExperiment {
   private readonly headContainer = new Container();
   private readonly antennaSprite: Sprite;
   private readonly faceSprite: Sprite;
-  private readonly torsoSprite: Sprite;
-  private readonly leftLeg: Sprite;
-  private readonly rightLeg: Sprite;
+  private readonly bodySprite: Sprite;
+  private readonly leftShoe: Sprite;
+  private readonly rightShoe: Sprite;
 
-  private readonly leftArmLimb = new CartoonLimb({ outerWidth: 25, innerWidth: 16.5 });
-  private readonly rightArmLimb = new CartoonLimb({ outerWidth: 25, innerWidth: 16.5 });
-  private readonly leftGlove: Sprite;
-  private readonly rightGlove: Sprite;
+  private readonly leftArmLimb = new CartoonLimb({ outerWidth: 26, innerWidth: 16.5 });
+  private readonly rightArmLimb = new CartoonLimb({ outerWidth: 26, innerWidth: 16.5 });
+  private readonly leftMitten: Sprite;
+  private readonly rightMitten: Sprite;
 
   private readonly anim = {
-    bodyY: 4,
+    bodyY: 16,
     bodyX: 0,
     torsoTilt: 0,
-    legSwing: 0,
+    legKick: 0,
     bellyCompression: 1,
   };
 
-  private readonly restY = 4;
-  private readonly peakY = -50;
-  private readonly barY = -104;
+  private readonly restY = 16;
+  private readonly peakY = -42;
+  private readonly barY = -98;
   private readonly handLeftX = -62;
   private readonly handRightX = 62;
 
   private isDragging = false;
   private dragStartLocalY = 0;
-  private dragStartBodyY = 4;
+  private dragStartBodyY = 16;
   private draggedPeak = false;
   private fatigueTimer = 0;
 
@@ -42,95 +42,88 @@ export class PullupExperiment extends BaseExperiment {
     super('pullup', ctx);
     const { assets } = ctx;
 
-    const base = new Sprite(assets.get('base_rect'));
-    base.anchor.set(0.5);
-    base.scale.set(0.64);
-    base.position.set(0, 108);
-    this.stageGroup.addChild(base);
+    this.shadow.position.set(0, -14);
+    this.shadow.scale.set(1.0, 0.9);
 
-    const postLeft = new Sprite(assets.get('pullup_post'));
-    postLeft.anchor.set(0.5, 1);
-    postLeft.scale.set(0.8);
-    postLeft.position.set(-108, 94);
-    this.stageGroup.addChild(postLeft);
+    // Clean flat-kawaii pull-up rack (no dark base slab!)
+    const rack = new Graphics();
+    // Left & right purple upright posts
+    rack
+      .roundRect(-114, -110, 22, 212, 11)
+      .fill({ color: 0x9d85d3 })
+      .stroke({ color: 0x3a2e3d, width: 5 });
+    rack
+      .roundRect(92, -110, 22, 212, 11)
+      .fill({ color: 0x9d85d3 })
+      .stroke({ color: 0x3a2e3d, width: 5 });
+    // Horizontal silver bar
+    rack
+      .roundRect(-118, this.barY - 7, 236, 14, 7)
+      .fill({ color: 0xe8ebf2 })
+      .stroke({ color: 0x3a2e3d, width: 5 });
+    this.stageGroup.addChild(rack);
 
-    const postRight = new Sprite(assets.get('pullup_post'));
-    postRight.anchor.set(0.5, 1);
-    postRight.scale.set(0.8);
-    postRight.position.set(108, 94);
-    this.stageGroup.addChild(postRight);
-
-    const barGraphic = new Graphics();
-    barGraphic
-      .roundRect(-114, this.barY - 7, 228, 14, 7)
-      .fill({ color: 0xd8dce6 })
-      .stroke({ color: 0x281c2a, width: 4.5 });
-    barGraphic.roundRect(-104, this.barY - 4, 208, 4, 2).fill({ color: 0xffffff, alpha: 0.78 });
-    this.stageGroup.addChild(barGraphic);
-
+    // Continuous IK arms behind character
     this.stageGroup.addChild(this.leftArmLimb, this.rightArmLimb);
 
+    // Hanging Buu container
     this.buuBody.position.set(0, this.restY);
     this.stageGroup.addChild(this.buuBody);
 
-    this.leftLeg = new Sprite(assets.get('leg_boot'));
-    this.leftLeg.anchor.set(0.5, 0.14);
-    this.leftLeg.scale.set(-0.34, 0.34);
-    this.leftLeg.position.set(-14, 42);
-    this.leftLeg.rotation = -0.14;
-    this.buuBody.addChild(this.leftLeg);
+    // Cute dangling pill shoes cleanly below unified pants
+    this.leftShoe = new Sprite(assets.get('shoe'));
+    this.leftShoe.anchor.set(0.5);
+    this.leftShoe.scale.set(0.46);
+    this.leftShoe.position.set(-22, 72);
+    this.buuBody.addChild(this.leftShoe);
 
-    this.rightLeg = new Sprite(assets.get('leg_boot'));
-    this.rightLeg.anchor.set(0.5, 0.14);
-    this.rightLeg.scale.set(0.34, 0.34);
-    this.rightLeg.position.set(14, 40);
-    this.rightLeg.rotation = 0.22;
-    this.buuBody.addChild(this.rightLeg);
+    this.rightShoe = new Sprite(assets.get('shoe'));
+    this.rightShoe.anchor.set(0.5);
+    this.rightShoe.scale.set(0.46);
+    this.rightShoe.position.set(22, 72);
+    this.buuBody.addChild(this.rightShoe);
 
-    const trousers = new Sprite(assets.get('trousers'));
-    trousers.anchor.set(0.5, 0.3);
-    trousers.scale.set(0.37);
-    trousers.position.set(0, 17);
-    this.buuBody.addChild(trousers);
+    // Unified gap-free belly + white pants
+    this.bodySprite = new Sprite(assets.get('body_pants'));
+    this.bodySprite.anchor.set(0.5);
+    this.bodySprite.scale.set(0.62);
+    this.bodySprite.position.set(0, 14);
+    this.buuBody.addChild(this.bodySprite);
 
-    this.torsoSprite = new Sprite(assets.get('torso_bare'));
-    this.torsoSprite.anchor.set(0.5, 0.55);
-    this.torsoSprite.scale.set(0.36);
-    this.torsoSprite.position.set(0, -6);
-    this.buuBody.addChild(this.torsoSprite);
-
-    this.headContainer.position.set(0, -46);
+    // Head + Face + Antenna
+    this.headContainer.position.set(0, -38);
     this.buuBody.addChild(this.headContainer);
 
     this.antennaSprite = new Sprite(assets.get('antenna'));
-    this.antennaSprite.anchor.set(0.42, 0.92);
-    this.antennaSprite.scale.set(0.42);
-    this.antennaSprite.position.set(-2, -32);
+    this.antennaSprite.anchor.set(0.42, 0.9);
+    this.antennaSprite.scale.set(0.56);
+    this.antennaSprite.position.set(0, -34);
     this.headContainer.addChild(this.antennaSprite);
 
     const head = new Sprite(assets.get('head_base'));
     head.anchor.set(0.5);
-    head.scale.set(0.4);
+    head.scale.set(0.54);
     this.headContainer.addChild(head);
 
     this.faceSprite = new Sprite(assets.get('face_idle'));
     this.faceSprite.anchor.set(0.5);
-    this.faceSprite.scale.set(0.38);
+    this.faceSprite.scale.set(0.52);
     this.faceSprite.position.set(0, 4);
     this.headContainer.addChild(this.faceSprite);
     this.expressions = this.createExpressionController(this.faceSprite);
 
-    this.leftGlove = new Sprite(assets.get('glove_grip'));
-    this.leftGlove.anchor.set(0.5, 0.55);
-    this.leftGlove.scale.set(-0.23, 0.23);
-    this.leftGlove.position.set(this.handLeftX, this.barY);
+    // Round yellow mittens locked onto the horizontal bar
+    this.leftMitten = new Sprite(assets.get('mitten'));
+    this.leftMitten.anchor.set(0.5);
+    this.leftMitten.scale.set(0.44);
+    this.leftMitten.position.set(this.handLeftX, this.barY);
 
-    this.rightGlove = new Sprite(assets.get('glove_grip'));
-    this.rightGlove.anchor.set(0.5, 0.55);
-    this.rightGlove.scale.set(0.23, 0.23);
-    this.rightGlove.position.set(this.handRightX, this.barY);
+    this.rightMitten = new Sprite(assets.get('mitten'));
+    this.rightMitten.anchor.set(0.5);
+    this.rightMitten.scale.set(0.44);
+    this.rightMitten.position.set(this.handRightX, this.barY);
 
-    this.stageGroup.addChild(this.leftGlove, this.rightGlove);
+    this.stageGroup.addChild(this.leftMitten, this.rightMitten);
     this.updateArmIK();
   }
 
@@ -146,12 +139,11 @@ export class PullupExperiment extends BaseExperiment {
   protected override onPointerMove(_localX: number, localY: number): void {
     if (!this.isDragging) return;
     const dy = localY - this.dragStartLocalY;
-    // Dragging upward physically pulls Buu toward the bar!
     const nextY = Math.max(this.peakY - 4, Math.min(this.restY + 10, this.dragStartBodyY + dy));
     this.anim.bodyY = nextY;
     const progress = (this.restY - nextY) / (this.restY - this.peakY);
-    this.anim.bellyCompression = 1 - Math.max(0, progress) * 0.14;
-    this.anim.legSwing = Math.max(0, progress) * 0.32;
+    this.anim.bellyCompression = 1 - Math.max(0, progress) * 0.13;
+    this.anim.legKick = Math.max(0, progress) * 0.35;
 
     if (progress > 0.25) {
       this.fsm.setState('effort', true);
@@ -163,7 +155,7 @@ export class PullupExperiment extends BaseExperiment {
       this.exhaustion = Math.min(1.15, this.exhaustion + 0.18);
       this.fatigueTimer = 3.2;
       this.ctx.sound.playPullup(this.exhaustion);
-      this.emitRhythmRing(0, -45, 290, 0.68, 4.5);
+      this.emitRhythmRing(0, -40, 290, 0.68, 4.5);
       this.bellyCtrl.impulse(2.6);
       this.antennaCtrl.impulse(6);
     }
@@ -172,7 +164,6 @@ export class PullupExperiment extends BaseExperiment {
   protected override onPointerUp(): void {
     if (!this.isDragging) return;
     this.isDragging = false;
-    // If user simply clicked/tapped rather than dragging high, perform full authored pull-up!
     if (!this.draggedPeak && Math.abs(this.anim.bodyY - this.dragStartBodyY) < 10) {
       this.triggerPullupRep();
     } else {
@@ -212,14 +203,14 @@ export class PullupExperiment extends BaseExperiment {
     tl.call(() => this.fsm.setState('action', true));
     tl.to(this.anim, {
       bodyY: this.peakY,
-      bellyCompression: 0.86,
-      legSwing: 0.36,
+      bellyCompression: 0.87,
+      legKick: 0.36,
       duration: 0.24 + effort * 0.08,
       ease: 'power2.out',
     });
     tl.call(() => {
       this.reps += 1;
-      this.emitRhythmRing(0, -45, 300, 0.68, 4.5);
+      this.emitRhythmRing(0, -40, 300, 0.68, 4.5);
       this.bellyCtrl.impulse(2.8);
       this.antennaCtrl.impulse(6.0);
     });
@@ -228,14 +219,14 @@ export class PullupExperiment extends BaseExperiment {
     tl.to(this.anim, {
       bodyY: this.restY + 6,
       bellyCompression: 1.06,
-      legSwing: -0.22,
+      legKick: -0.22,
       duration: 0.22,
       ease: 'power1.in',
     });
     tl.to(this.anim, {
       bodyY: this.restY,
       bellyCompression: 1,
-      legSwing: 0,
+      legKick: 0,
       duration: 0.2,
       ease: 'back.out(1.7)',
     });
@@ -251,7 +242,7 @@ export class PullupExperiment extends BaseExperiment {
     tl.to(this.anim, {
       bodyY: this.restY,
       bellyCompression: 1,
-      legSwing: 0,
+      legKick: 0,
       duration: 0.28,
       ease: 'back.out(1.8)',
     });
@@ -302,17 +293,17 @@ export class PullupExperiment extends BaseExperiment {
     }
     this.intensity = Math.min(1, this.exhaustion);
 
-    const idleSwayX = this.fsm.state === 'idle' && !this.isDragging ? Math.sin(this.time * 1.9) * 3.5 : 0;
-    const idleBobY = this.fsm.state === 'idle' && !this.isDragging ? Math.sin(this.time * 2.4) * 2.2 : 0;
+    const idleSwayX = this.fsm.state === 'idle' && !this.isDragging ? Math.sin(this.time * 1.9) * 3 : 0;
+    const idleBobY = this.fsm.state === 'idle' && !this.isDragging ? Math.sin(this.time * 2.4) * 2 : 0;
 
     this.buuBody.position.set(this.anim.bodyX + idleSwayX, this.anim.bodyY + idleBobY);
     this.buuBody.rotation = this.anim.torsoTilt + idleSwayX * 0.008;
 
-    this.leftLeg.rotation = -0.12 + Math.sin(this.time * 2.3) * 0.12 + this.anim.legSwing;
-    this.rightLeg.rotation = 0.22 + Math.sin(this.time * 2.3 + 1.1) * 0.13 - this.anim.legSwing * 0.85;
+    this.leftShoe.rotation = -0.1 + Math.sin(this.time * 2.6) * 0.12 + this.anim.legKick;
+    this.rightShoe.rotation = 0.1 - Math.sin(this.time * 2.6) * 0.12 - this.anim.legKick;
 
     const jiggle = this.bellyCtrl.update(dt, this.anim.bellyCompression);
-    this.torsoSprite.scale.set(0.37 * jiggle.scaleX, 0.37 * jiggle.scaleY);
+    this.bodySprite.scale.set(0.62 * jiggle.scaleX, 0.62 * jiggle.scaleY);
 
     this.antennaSprite.rotation = this.antennaCtrl.update(
       dt,
@@ -326,12 +317,12 @@ export class PullupExperiment extends BaseExperiment {
   }
 
   private updateArmIK(): void {
-    const leftShoulder = { x: this.buuBody.x - 35, y: this.buuBody.y - 20 };
-    const rightShoulder = { x: this.buuBody.x + 35, y: this.buuBody.y - 20 };
-    const wristL = { x: this.handLeftX, y: this.barY + 6 };
-    const wristR = { x: this.handRightX, y: this.barY + 6 };
+    const leftShoulder = { x: this.buuBody.x - 42, y: this.buuBody.y - 6 };
+    const rightShoulder = { x: this.buuBody.x + 42, y: this.buuBody.y - 6 };
+    const wristL = { x: this.handLeftX, y: this.barY + 4 };
+    const wristR = { x: this.handRightX, y: this.barY + 4 };
 
-    const len = 46;
+    const len = 52;
     const ikL = solveTwoBoneIK(leftShoulder, wristL, len, len, -1);
     const ikR = solveTwoBoneIK(rightShoulder, wristR, len, len, 1);
 

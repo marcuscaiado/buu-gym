@@ -8,13 +8,11 @@ import { sharedAssets } from '../engine/assets/AssetManager';
 import { PixiAppManager } from '../engine/renderer/PixiAppManager';
 import { PreviewScene } from '../scenes/PreviewScene';
 import type { ToyId } from '../types/gym';
+import { COLLECTION_HASH, parseToyHash, toyHash } from '../utils/routing';
 
 function parseHashRoute(): ToyId | null {
   if (typeof window === 'undefined') return null;
-  const match = window.location.hash.match(/^#\/toy\/([a-z]+)$/);
-  if (!match) return null;
-  const candidate = match[1] as ToyId;
-  return PLAYABLE_TOY_IDS.includes(candidate) ? candidate : null;
+  return parseToyHash(window.location.hash, PLAYABLE_TOY_IDS);
 }
 
 export const App: React.FC = () => {
@@ -146,13 +144,13 @@ export const App: React.FC = () => {
           ? PLAYABLE_TOY_IDS[Math.floor(Math.random() * PLAYABLE_TOY_IDS.length)]
           : toy.id;
       const resolved = getToyById(chosenId);
-      navigateWithCurtain(`#/toy/${chosenId}`, resolved?.stageColor ?? toy.stageColor, chosenId);
+      navigateWithCurtain(toyHash(chosenId), resolved?.stageColor ?? toy.stageColor, chosenId);
     },
     [navigateWithCurtain],
   );
 
   const handleBack = useCallback(() => {
-    navigateWithCurtain('#/', darkMode ? '#13161A' : '#F7F5F0', null);
+    navigateWithCurtain(COLLECTION_HASH, darkMode ? '#13161A' : '#F7F5F0', null);
   }, [darkMode, navigateWithCurtain]);
 
   const handleToggleSound = useCallback(() => {

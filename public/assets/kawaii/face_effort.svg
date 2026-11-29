@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" width="160" height="100">
+  <!-- Scrunched > < eyes + cute clenched mouth -->
+  <path d="M 38 30 L 64 41 L 38 51" fill="none" stroke="#3A2E3D" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 122 30 L 96 41 L 122 51" fill="none" stroke="#3A2E3D" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="60" y="60" width="40" height="18" rx="9" fill="#FFFDF9" stroke="#3A2E3D" stroke-width="5.5"/>
+  <line x1="63" y1="69" x2="97" y2="69" stroke="#3A2E3D" stroke-width="3"/>
+</svg>

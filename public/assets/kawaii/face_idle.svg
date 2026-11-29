@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" width="160" height="100">
+  <!-- Joyful curved ^ ^ eyes + simple cute smile (matches user sketch!) -->
+  <path d="M 38 42 C 46 30, 60 30, 68 42" fill="none" stroke="#3A2E3D" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M 92 42 C 100 30, 114 30, 122 42" fill="none" stroke="#3A2E3D" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M 68 62 C 74 72, 86 72, 92 62" fill="none" stroke="#3A2E3D" stroke-width="6.5" stroke-linecap="round"/>
+</svg>

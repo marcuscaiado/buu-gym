@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" width="160" height="100">
+  <!-- Squeezed eyes + cute 'o' huffing mouth -->
+  <path d="M 38 38 C 46 31, 60 33, 66 42" fill="none" stroke="#3A2E3D" stroke-width="6" stroke-linecap="round"/>
+  <path d="M 122 38 C 114 31, 100 33, 94 42" fill="none" stroke="#3A2E3D" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="80" cy="68" rx="8" ry="12" fill="#8C2645" stroke="#3A2E3D" stroke-width="5.5"/>
+</svg>

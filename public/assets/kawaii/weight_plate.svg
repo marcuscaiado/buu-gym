@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 170" width="90" height="170">
+  <!-- Clean rounded purple double weight plate stack + yellow tip -->
+  <rect x="8" y="68" width="18" height="34" rx="7" fill="#FFD154" stroke="#3A2E3D" stroke-width="6.5"/>
+  <rect x="20" y="34" width="28" height="102" rx="12" fill="#9D85D3" stroke="#3A2E3D" stroke-width="7"/>
+  <rect x="42" y="14" width="40" height="142" rx="15" fill="#9D85D3" stroke="#3A2E3D" stroke-width="7.5"/>
+</svg>

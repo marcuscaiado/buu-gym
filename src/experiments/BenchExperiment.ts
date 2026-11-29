@@ -10,15 +10,15 @@ export class BenchExperiment extends BaseExperiment {
   private readonly antennaSprite: Sprite;
   private readonly faceSprite: Sprite;
   private readonly bodySprite: Sprite;
-  private readonly leftBoot: Sprite;
-  private readonly rightBoot: Sprite;
+  private readonly leftShoe: Sprite;
+  private readonly rightShoe: Sprite;
   private readonly barbellContainer = new Container();
   private readonly barGraphic = new Graphics();
 
-  private readonly leftArmLimb = new CartoonLimb({ outerWidth: 24, innerWidth: 15.5 });
-  private readonly rightArmLimb = new CartoonLimb({ outerWidth: 24, innerWidth: 15.5 });
-  private readonly leftGlove: Sprite;
-  private readonly rightGlove: Sprite;
+  private readonly leftArmLimb = new CartoonLimb({ outerWidth: 25, innerWidth: 16 });
+  private readonly rightArmLimb = new CartoonLimb({ outerWidth: 25, innerWidth: 16 });
+  private readonly leftMitten: Sprite;
+  private readonly rightMitten: Sprite;
 
   private readonly barSpring = new Spring1D(0, {
     stiffness: 145,
@@ -32,114 +32,117 @@ export class BenchExperiment extends BaseExperiment {
   private reachedPeakThisRep = false;
   private ringCooldown = 0;
 
-  private readonly restBarY = -14;
-  private readonly topBarY = -58;
+  private readonly restBarY = 2;
+  private readonly topBarY = -30;
   private readonly gripX = 56;
 
   constructor(ctx: ExperimentContext) {
     super('bench', ctx);
     const { assets } = ctx;
 
-    this.shadow.position.set(0, 4);
-    this.shadow.scale.set(0.85, 1.05);
+    this.shadow.position.set(0, -10);
+    this.shadow.scale.set(0.88, 0.95);
 
-    const bench = new Sprite(assets.get('bench_pad'));
-    bench.anchor.set(0.5);
-    bench.scale.set(0.62);
-    bench.position.set(0, 12);
+    // Clean flat-kawaii padded white exercise bench
+    const bench = new Graphics();
+    bench
+      .roundRect(-62, 86, 124, 22, 8)
+      .fill({ color: 0x3a2e3d });
+    bench
+      .roundRect(-58, -94, 116, 184, 34)
+      .fill({ color: 0xfffdf9 })
+      .stroke({ color: 0x3a2e3d, width: 5.5 });
     this.stageGroup.addChild(bench);
 
+    // Head resting at top of bench (fully clear of barbell even at lockout!)
     this.headContainer.position.set(0, -68);
     this.stageGroup.addChild(this.headContainer);
 
     this.antennaSprite = new Sprite(assets.get('antenna'));
-    this.antennaSprite.anchor.set(0.42, 0.92);
-    this.antennaSprite.scale.set(0.38);
-    this.antennaSprite.position.set(4, -26);
+    this.antennaSprite.anchor.set(0.42, 0.9);
+    this.antennaSprite.scale.set(0.5);
+    this.antennaSprite.position.set(6, -30);
     this.antennaSprite.rotation = 0.35;
     this.headContainer.addChild(this.antennaSprite);
 
     const head = new Sprite(assets.get('head_base'));
     head.anchor.set(0.5);
-    head.scale.set(0.38);
+    head.scale.set(0.48);
     this.headContainer.addChild(head);
 
     this.faceSprite = new Sprite(assets.get('face_idle'));
     this.faceSprite.anchor.set(0.5);
-    this.faceSprite.scale.set(0.36);
+    this.faceSprite.scale.set(0.46);
     this.faceSprite.position.set(0, 4);
     this.headContainer.addChild(this.faceSprite);
     this.expressions = this.createExpressionController(this.faceSprite);
 
-    this.bodySprite = new Sprite(assets.get('bench_body'));
+    // Cute boots kicking upward from end of bench
+    this.leftShoe = new Sprite(assets.get('shoe'));
+    this.leftShoe.anchor.set(0.5);
+    this.leftShoe.scale.set(0.44);
+    this.leftShoe.position.set(-24, 62);
+    this.leftShoe.rotation = -0.2;
+
+    this.rightShoe = new Sprite(assets.get('shoe'));
+    this.rightShoe.anchor.set(0.5);
+    this.rightShoe.scale.set(0.44);
+    this.rightShoe.position.set(24, 62);
+    this.rightShoe.rotation = 0.2;
+
+    // Unified body + white pants lying on bench
+    this.bodySprite = new Sprite(assets.get('body_pants'));
     this.bodySprite.anchor.set(0.5);
-    this.bodySprite.scale.set(0.54);
-    this.bodySprite.position.set(0, 14);
-    this.stageGroup.addChild(this.bodySprite);
+    this.bodySprite.scale.set(0.56);
+    this.bodySprite.position.set(0, 6);
+    this.stageGroup.addChild(this.bodySprite, this.leftShoe, this.rightShoe);
 
-    this.leftBoot = new Sprite(assets.get('boot_sole'));
-    this.leftBoot.anchor.set(0.5, 0.7);
-    this.leftBoot.scale.set(0.42);
-    this.leftBoot.position.set(-34, 62);
-    this.leftBoot.rotation = -0.18;
-    this.stageGroup.addChild(this.leftBoot);
-
-    this.rightBoot = new Sprite(assets.get('boot_sole'));
-    this.rightBoot.anchor.set(0.5, 0.7);
-    this.rightBoot.scale.set(-0.42, 0.42);
-    this.rightBoot.position.set(34, 62);
-    this.rightBoot.rotation = 0.18;
-    this.stageGroup.addChild(this.rightBoot);
-
+    // Seamless continuous IK arms
     this.stageGroup.addChild(this.leftArmLimb, this.rightArmLimb);
 
+    // Unified Barbell
     this.barbellContainer.position.set(0, this.restBarY);
     this.stageGroup.addChild(this.barbellContainer);
     this.barbellContainer.addChild(this.barGraphic);
     this.drawBar(0);
 
-    const leftPlates = new Sprite(assets.get('weight_plate_stack'));
+    const leftPlates = new Sprite(assets.get('weight_plate'));
     leftPlates.anchor.set(0.95, 0.5);
-    leftPlates.scale.set(0.52);
+    leftPlates.scale.set(0.6);
     leftPlates.position.set(-68, 0);
     this.barbellContainer.addChild(leftPlates);
 
-    const rightPlates = new Sprite(assets.get('weight_plate_stack'));
+    const rightPlates = new Sprite(assets.get('weight_plate'));
     rightPlates.anchor.set(0.95, 0.5);
-    rightPlates.scale.set(-0.52, 0.52);
+    rightPlates.scale.set(-0.6, 0.6);
     rightPlates.position.set(68, 0);
     this.barbellContainer.addChild(rightPlates);
 
-    this.leftGlove = new Sprite(assets.get('glove_grip'));
-    this.leftGlove.anchor.set(0.5, 0.55);
-    this.leftGlove.scale.set(-0.23, 0.23);
-    this.leftGlove.position.set(-this.gripX, 0);
+    this.leftMitten = new Sprite(assets.get('mitten'));
+    this.leftMitten.anchor.set(0.5);
+    this.leftMitten.scale.set(0.42);
+    this.leftMitten.position.set(-this.gripX, 0);
 
-    this.rightGlove = new Sprite(assets.get('glove_grip'));
-    this.rightGlove.anchor.set(0.5, 0.55);
-    this.rightGlove.scale.set(0.23, 0.23);
-    this.rightGlove.position.set(this.gripX, 0);
+    this.rightMitten = new Sprite(assets.get('mitten'));
+    this.rightMitten.anchor.set(0.5);
+    this.rightMitten.scale.set(0.42);
+    this.rightMitten.position.set(this.gripX, 0);
 
-    this.barbellContainer.addChild(this.leftGlove, this.rightGlove);
+    this.barbellContainer.addChild(this.leftMitten, this.rightMitten);
     this.updateArmIK(0, this.restBarY, 0);
   }
 
   private drawBar(flex: number): void {
-    // Subtle dynamic barbell flex when heavily lifted!
     const bow = flex * 5.5;
     this.barGraphic.clear();
     this.barGraphic
       .moveTo(-94, bow)
       .quadraticCurveTo(0, -bow * 0.5, 94, bow)
-      .stroke({ color: 0x281c2a, width: 14, cap: 'round' });
+      .stroke({ color: 0x3a2e3d, width: 14, cap: 'round' });
     this.barGraphic
       .moveTo(-94, bow)
       .quadraticCurveTo(0, -bow * 0.5, 94, bow)
-      .stroke({ color: 0xd8dce6, width: 7.5, cap: 'round' });
-    this.barGraphic
-      .moveTo(-84, bow - 2)
-      .quadraticCurveTo(0, -bow * 0.5 - 2, 84, bow - 2)
-      .stroke({ color: 0xffffff, width: 2.2, alpha: 0.78, cap: 'round' });
+      .stroke({ color: 0xe8ebf2, width: 7, cap: 'round' });
   }
 
   protected onPointerDown(): void {
@@ -242,11 +245,11 @@ export class BenchExperiment extends BaseExperiment {
 
     const breathe = Math.sin(this.time * 2.4) * 0.025;
     const jiggle = this.bellyCtrl.update(dt, 1 + breathe - lift * 0.05);
-    this.bodySprite.scale.set(0.54 * jiggle.scaleX, 0.54 * jiggle.scaleY);
+    this.bodySprite.scale.set(0.56 * jiggle.scaleX, 0.56 * jiggle.scaleY);
 
-    const kick = this.isHolding ? Math.sin(this.time * 14) * 0.16 : Math.sin(this.time * 2.1) * 0.04;
-    this.leftBoot.rotation = -0.18 + kick;
-    this.rightBoot.rotation = 0.18 - kick;
+    const kick = this.isHolding ? Math.sin(this.time * 14) * 0.2 : Math.sin(this.time * 2.1) * 0.05;
+    this.leftShoe.rotation = -0.2 + kick;
+    this.rightShoe.rotation = 0.2 - kick;
 
     this.antennaSprite.rotation =
       0.35 + this.antennaCtrl.update(dt, shakeX, barY, this.time, 0.1 + this.intensity * 0.7);
@@ -258,12 +261,12 @@ export class BenchExperiment extends BaseExperiment {
     const cos = Math.cos(barRot);
     const sin = Math.sin(barRot);
 
-    const handL = { x: barX - this.gripX * cos, y: barY - this.gripX * sin + 4 };
-    const handR = { x: barX + this.gripX * cos, y: barY + this.gripX * sin + 4 };
-    const shoulderL = { x: -42, y: -22 };
-    const shoulderR = { x: 42, y: -22 };
+    const handL = { x: barX - this.gripX * cos, y: barY - this.gripX * sin };
+    const handR = { x: barX + this.gripX * cos, y: barY + this.gripX * sin };
+    const shoulderL = { x: -42, y: -16 };
+    const shoulderR = { x: 42, y: -16 };
 
-    const len = 34;
+    const len = 36;
     const ikL = solveTwoBoneIK(shoulderL, handL, len, len, 1);
     const ikR = solveTwoBoneIK(shoulderR, handR, len, len, -1);
 
