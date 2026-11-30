@@ -1,5 +1,6 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import type { SoundEngine } from '../audio/SoundEngine';
+import type { VoicePlayer } from '../audio/VoicePlayer';
 import {
   AntennaController,
   BellyJiggleController,
@@ -27,8 +28,12 @@ interface RhythmRing {
 export interface ExperimentContext {
   assets: AssetManager;
   sound: SoundEngine;
+  voice: VoicePlayer;
   stage: Container;
 }
+
+/** Seconds of no input in `idle` before Buu says a bored line. */
+const IDLE_VOICE_AFTER = 12;
 
 export abstract class BaseExperiment {
   public readonly id: ToyId;
@@ -56,6 +61,7 @@ export abstract class BaseExperiment {
   protected reducedMotion = false;
   protected pointerGlobalX = 0;
   protected pointerGlobalY = 0;
+  private idleTime = 0;
 
   constructor(id: ToyId, ctx: ExperimentContext) {
     this.id = id;
@@ -73,6 +79,7 @@ export abstract class BaseExperiment {
   private bindStageEvents(): void {
     const { stage } = this.ctx;
     stage.on('pointerdown', (e) => {
+      this.noteInput();
       const local = this.stageGroup.toLocal(e.global);
       this.onPointerDown(local.x, local.y, e.global.x, e.global.y);
     });
@@ -166,6 +173,7 @@ export abstract class BaseExperiment {
     const step = this.reducedMotion ? dt * 0.25 : dt;
     this.time += step;
     this.fsm.update(step);
+    this.updateIdleVoice(dt);
     this.updateRings(step);
     this.onUpdate(step);
   }
@@ -188,6 +196,23 @@ export abstract class BaseExperiment {
         width: r.lineWidth * (1 - r.progress * 0.5),
         alpha,
       });
+    }
+  }
+
+  /** Any user input resets the idle timer. */
+  public noteInput(): void {
+    this.idleTime = 0;
+  }
+
+  private updateIdleVoice(dt: number): void {
+    if (this.fsm.state !== 'idle') {
+      this.idleTime = 0;
+      return;
+    }
+    this.idleTime += dt;
+    if (this.idleTime >= IDLE_VOICE_AFTER) {
+      this.idleTime = 0;
+      this.ctx.voice.say('toy.idle');
     }
   }
 

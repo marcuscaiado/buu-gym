@@ -36,6 +36,7 @@ export class PullupExperiment extends BaseExperiment {
   private dragStartLocalY = 0;
   private dragStartBodyY = 16;
   private draggedPeak = false;
+  private grabVoiced = false;
   private fatigueTimer = 0;
 
   constructor(ctx: ExperimentContext) {
@@ -134,6 +135,7 @@ export class PullupExperiment extends BaseExperiment {
     this.dragStartLocalY = localY;
     this.dragStartBodyY = this.anim.bodyY;
     this.draggedPeak = false;
+    this.grabVoiced = false;
   }
 
   protected override onPointerMove(_localX: number, localY: number): void {
@@ -146,6 +148,10 @@ export class PullupExperiment extends BaseExperiment {
     this.anim.legKick = Math.max(0, progress) * 0.35;
 
     if (progress > 0.25) {
+      if (!this.grabVoiced) {
+        this.grabVoiced = true;
+        this.ctx.voice.say('pullup.grab');
+      }
       this.fsm.setState('effort', true);
       this.expressions.set(this.exhaustion > 0.5 ? 'shout' : 'effort');
     }
@@ -155,6 +161,7 @@ export class PullupExperiment extends BaseExperiment {
       this.exhaustion = Math.min(1.15, this.exhaustion + 0.18);
       this.fatigueTimer = 3.2;
       this.ctx.sound.playPullup(this.exhaustion);
+      this.sayRep();
       this.emitRhythmRing(0, -40, 290, 0.68, 4.5);
       this.bellyCtrl.impulse(2.6);
       this.antennaCtrl.impulse(6);
@@ -210,6 +217,7 @@ export class PullupExperiment extends BaseExperiment {
     });
     tl.call(() => {
       this.reps += 1;
+      this.sayRep();
       this.emitRhythmRing(0, -40, 300, 0.68, 4.5);
       this.bellyCtrl.impulse(2.8);
       this.antennaCtrl.impulse(6.0);
@@ -256,7 +264,12 @@ export class PullupExperiment extends BaseExperiment {
     });
   }
 
+  private sayRep(): void {
+    this.ctx.voice.say(this.exhaustion > 0.5 ? 'pullup.rep_hard' : 'pullup.rep');
+  }
+
   private playExhaustedRefusal(): void {
+    this.ctx.voice.say('pullup.refuse');
     this.fsm.setState('exhausted', true);
     this.expressions.set('exhausted');
     this.emitRhythmRing(0, 0, 340, 0.8, 5);
@@ -277,6 +290,7 @@ export class PullupExperiment extends BaseExperiment {
     });
     tl.call(() => {
       this.exhaustion = 0.25;
+      this.ctx.voice.say('pullup.recover');
       this.fsm.setState('idle', true);
       this.expressions.set('idle');
     });

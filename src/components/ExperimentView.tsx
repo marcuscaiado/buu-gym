@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { SoundEngine } from '../audio/SoundEngine';
+import type { VoicePlayer } from '../audio/VoicePlayer';
 import { getToyById } from '../data/toys';
 import { sharedAssets, type AssetManager } from '../engine/assets/AssetManager';
 import { PixiAppManager } from '../engine/renderer/PixiAppManager';
@@ -20,6 +21,9 @@ declare global {
 interface ExperimentViewProps {
   toyId: ToyId;
   sound: SoundEngine;
+  voice: VoicePlayer;
+  /** Opened from the `?` Surprise tile. */
+  surprise?: boolean;
   soundEnabled: boolean;
   reducedMotion: boolean;
   onToggleSound: () => void;
@@ -31,9 +35,10 @@ function createExperiment(
   toyId: ToyId,
   assets: AssetManager,
   sound: SoundEngine,
+  voice: VoicePlayer,
   pixi: PixiAppManager,
 ): BaseExperiment {
-  const ctx = { assets, sound, stage: pixi.app.stage };
+  const ctx = { assets, sound, voice, stage: pixi.app.stage };
   switch (toyId) {
     case 'boxing':
       return new BoxingExperiment(ctx);
@@ -51,6 +56,8 @@ function createExperiment(
 export const ExperimentView: React.FC<ExperimentViewProps> = ({
   toyId,
   sound,
+  voice,
+  surprise = false,
   soundEnabled,
   reducedMotion,
   onToggleSound,
@@ -84,6 +91,7 @@ export const ExperimentView: React.FC<ExperimentViewProps> = ({
       } else if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
         if (document.activeElement?.tagName === 'BUTTON') return;
         e.preventDefault();
+        exp?.noteInput();
         exp?.triggerKeyAction(true);
       }
     };
@@ -95,6 +103,10 @@ export const ExperimentView: React.FC<ExperimentViewProps> = ({
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+
+    voice.resetVisit();
+    voice.preload([`${toyId}.`, 'toy.', 'surprise.']);
+    let greetTimer: number | undefined;
 
     (async () => {
       await sharedAssets.loadAll();
@@ -111,7 +123,7 @@ export const ExperimentView: React.FC<ExperimentViewProps> = ({
         return;
       }
 
-      exp = createExperiment(toyId, sharedAssets, sound, pixi);
+      exp = createExperiment(toyId, sharedAssets, sound, voice, pixi);
       exp.setReducedMotion(reducedMotion);
       expRef.current = exp;
       pixi.app.stage.addChild(exp.root);
@@ -120,10 +132,12 @@ export const ExperimentView: React.FC<ExperimentViewProps> = ({
       window.__BUU_GYM_DEBUG__ = () => exp?.getSnapshot(pixi?.fps ?? 0) ?? null;
       setReady(true);
       onReady?.();
+      greetTimer = window.setTimeout(() => voice.say(surprise ? 'surprise.open' : 'toy.enter'), 400);
     })();
 
     return () => {
       cancelled = true;
+      window.clearTimeout(greetTimer);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       delete window.__BUU_GYM_DEBUG__;
@@ -131,7 +145,7 @@ export const ExperimentView: React.FC<ExperimentViewProps> = ({
       pixi?.destroy();
       expRef.current = null;
     };
-  }, [toyId, stageColor, sound, onBack, onReady]);
+  }, [toyId, stageColor, sound, voice, surprise, onBack, onReady]);
 
   return (
     <main className="experiment-stage" style={{ backgroundColor: stageColor }}>

@@ -28,6 +28,7 @@ export class BenchExperiment extends BaseExperiment {
   });
 
   private isHolding = false;
+  private strainVoiced = false;
   private holdDuration = 0;
   private reachedPeakThisRep = false;
   private ringCooldown = 0;
@@ -167,18 +168,23 @@ export class BenchExperiment extends BaseExperiment {
     this.fsm.setState('effort', true);
     this.expressions.set('effort');
     this.ctx.sound.playBenchLift();
+    this.strainVoiced = false;
+    this.ctx.voice.say('bench.hold_start');
   }
 
   private endHold(): void {
     if (!this.isHolding) return;
     this.isHolding = false;
     this.barSpring.target = 0;
+    this.ctx.voice.stop('bench.strain');
     if (this.fsm.state !== 'exhausted') {
       this.fsm.setState('recovery', true);
     }
   }
 
   private playExhaustedMoment(): void {
+    this.ctx.voice.stop('bench.strain');
+    this.ctx.voice.say('bench.exhausted');
     this.isHolding = false;
     this.barSpring.target = 0;
     this.fsm.setState('exhausted', true);
@@ -189,6 +195,7 @@ export class BenchExperiment extends BaseExperiment {
     tl.call(
       () => {
         this.exhaustion = 0.2;
+        this.ctx.voice.say('bench.recover');
         this.fsm.setState('idle', true);
         this.expressions.set('idle');
       },
@@ -211,6 +218,10 @@ export class BenchExperiment extends BaseExperiment {
 
       if (this.holdDuration > 0.65) {
         this.expressions.set('desperate');
+        if (!this.strainVoiced) {
+          this.strainVoiced = true;
+          this.ctx.voice.say('bench.strain');
+        }
       }
       if (this.barSpring.value > 0.88 && !this.reachedPeakThisRep) {
         this.reachedPeakThisRep = true;
@@ -219,6 +230,8 @@ export class BenchExperiment extends BaseExperiment {
         this.emitRhythmRing(0, -44, 320, 0.72, 4.5);
         if (this.reps > 0 && this.reps % 5 === 0) {
           this.playExhaustedMoment();
+        } else {
+          this.ctx.voice.say('bench.rep');
         }
       }
     } else {

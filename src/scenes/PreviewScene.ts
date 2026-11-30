@@ -1,5 +1,6 @@
 import { Container, Graphics, Text } from 'pixi.js';
-import type { SoundEngine } from '../audio/SoundEngine';
+import { SoundEngine } from '../audio/SoundEngine';
+import { VoicePlayer } from '../audio/VoicePlayer';
 import type { AssetManager } from '../engine/assets/AssetManager';
 import type { BaseExperiment } from '../experiments/BaseExperiment';
 import { BenchExperiment } from '../experiments/BenchExperiment';
@@ -17,7 +18,9 @@ export class PreviewScene {
   constructor(assets: AssetManager, sound: SoundEngine) {
     this.root.addChild(this.frames);
 
-    const makeCtx = () => ({ assets, sound, stage: new Container() });
+    // Five toys at once in the asset sheet: keep their voices silent (a never-enabled engine).
+    const voice = new VoicePlayer(new SoundEngine());
+    const makeCtx = () => ({ assets, sound, voice, stage: new Container() });
     this.experiments.push(
       new PullupExperiment(makeCtx()),
       new BoxingExperiment(makeCtx()),

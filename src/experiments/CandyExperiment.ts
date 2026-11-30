@@ -27,6 +27,7 @@ export class CandyExperiment extends BaseExperiment {
   private readonly candyLayer = new Container();
 
   private readonly candies: PopCandy[] = [];
+  private lastWaveAt = -Infinity;
   private readonly anim = {
     bodyY: 16,
     bodyScaleX: 1,
@@ -127,9 +128,23 @@ export class CandyExperiment extends BaseExperiment {
     if (down) this.castCandyBeam();
   }
 
+  private sayWave(): void {
+    const voice = this.ctx.voice;
+    // Real time, not the animation clock: mashing speed is about the user's clicks.
+    const now = performance.now() / 1000;
+    const sinceLast = now - this.lastWaveAt;
+    this.lastWaveAt = now;
+    if (this.reps === 1) voice.say('candy.first');
+    else if (this.reps % 20 === 0) voice.say('candy.every20');
+    else if (this.reps % 5 === 0) voice.say('candy.every5');
+    else if (sinceLast < 0.4) voice.say('candy.spam');
+    else voice.say('candy.wave');
+  }
+
   private castCandyBeam(): void {
     this.killTimelines();
     this.reps += 1;
+    this.sayWave();
     this.intensity = 1;
     this.fsm.setState('action', true);
     this.expressions.set('celebrate');

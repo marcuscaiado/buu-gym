@@ -33,4 +33,6 @@ npm run build
 
 Audio is optional and muted by default; toggle the upper-right icon inside any experiment to enable synthesized Web Audio API sound effects.
 
+With sound on, Buu also reacts with voice lines (`public/assets/voice/`). `src/data/voiceMap.ts` maps each toy action to a pool of clips, and `src/audio/VoiceDirector.ts` decides when he talks: random pick with no repeats, per-action chance and cooldown, and one line at a time, where big moments cut off small ones.
+
 See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for architecture, asset notes, and customization details.
